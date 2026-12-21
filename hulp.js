@@ -63,7 +63,9 @@ export function telDagen() {
 }
 export const keer = it => (it.gedragenVooraf || 0) + (gedragen[it.id] ? gedragen[it.id].n : 0);
 export const laatst = it => gedragen[it.id] ? gedragen[it.id].laatst : null;
-export const langNiet = it => dagNr(vandaag()) - dagNr(laatst(it) || it.gemaakt || vandaag()) >= LANG;
+/* volgtSinds: overgezet uit een andere app; pas vanaf dan weten we echt wat je draagt */
+export const sindsWanneer = it => [laatst(it) || it.gemaakt || vandaag(), it.volgtSinds || ''].sort()[1];
+export const langNiet = it => dagNr(vandaag()) - dagNr(sindsWanneer(it)) >= LANG;
 export const draagtVandaag = it => laatst(it) === vandaag();
 export const kostPerKeer = it => it.prijsCent == null || !keer(it) ? null : it.prijsCent / keer(it);
 

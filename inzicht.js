@@ -29,7 +29,7 @@ export function miskopen(items, { nu, laatst, dagNr }) {
     if (soortInfo(i).cat === 'accessoire' && i.soort === 'juwelen') return false;
     if (i.kansTot && dagNr(i.kansTot) > nu) return false;
     const l = laatst(i), start = l ? dagNr(l) : !i.gedragenVooraf && i.gekochtOp ? dagNr(i.gekochtOp) : i.gemaakt ? dagNr(i.gemaakt) : nu;
-    if (nu - start <= HALF) return false;
+    if (nu - Math.max(start, i.volgtSinds ? dagNr(i.volgtSinds) : 0) <= HALF) return false;
     const s = i.seizoenen && i.seizoenen.length ? i.seizoenen : SEIZOENEN; let n = 0;
     for (let d = Math.max(start, nu - 365); d < nu; d++) if (s.includes(seizoenVanDag(d))) n++;
     return n >= 60;

@@ -11,7 +11,7 @@ export function stylistOpties(dag, extra = {}) {
   const n = dagNr(dag), dichtst = {};
   for (const [k, d] of Object.entries(S.dagen)) for (const o of d.outfits || []) for (const id of o.itemIds) { const v = Math.abs(dagNr(k) - n); if (!(dichtst[id] <= v)) dichtst[id] = v; }
   return { profiel: profiel(), seizoen: seizoenVan(datumVan(dag)), weer: weerOp(dag), paren: paarGewichten(Object.values(S.meningen)),
-    dagenGeleden: id => dichtst[id] < 2 ? dichtst[id] : laatst({ id }) ? Math.max(0, n - dagNr(laatst({ id }))) : null, ...extra };
+    dagenGeleden: id => dichtst[id] < 2 ? dichtst[id] : laatst({ id }) && laatst({ id }) >= ((S.items[id] || {}).volgtSinds || '') ? Math.max(0, n - dagNr(laatst({ id }))) : null, ...extra };
 }
 
 /* ---------- Collage ---------- */

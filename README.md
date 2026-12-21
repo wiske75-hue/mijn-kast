@@ -14,7 +14,7 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 
 Foto's staan in IndexedDB: 600 px breed (max. 80 KB) plus een voorbeeld van max. 24 KB.
 
-Nog te bouwen: vrij moodboard en aankoop-check, inpaklijst, Supabase en Whering-import.
+Nog te bouwen: vrij moodboard en aankoop-check, inpaklijst en Supabase.
 
 ## Online zetten
 
