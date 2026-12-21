@@ -1,6 +1,6 @@
 /* Foto's licht houden: bijsnijden naar 3:4, twee WebP-versies, en de hoofdkleur voorstellen. */
 import { KLEUREN } from './stylist.js';
-export const B = 900, H = 1200, MAX = 120 * 1024;
+export const B = 600, H = 800, MAX = 80 * 1024;
 
 const doek = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
 const naarBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));

@@ -163,7 +163,17 @@ export const DOELEN = {
   variatie: 'Meer variëren met wat ik heb',
   minder: 'Minder kopen, meer dragen',
 };
-export const LEEG_PROFIEL = { stijlen: [], doelen: [], graag: [], liefstNiet: [], geenHakken: false };
+export const LEEG_PROFIEL = { stijlen: [], doelen: [], graag: [], liefstNiet: [], geenHakken: false, kleurtype: '' };
+export const MATERIALEN = ['katoen', 'linnen', 'wol', 'leder', 'suède', 'denim', 'synthetisch'];
+/* Kleurtypes uit de seizoensanalyse: kleuren die je gezicht doen oplichten, en kleuren die minder flatteren */
+export const KLEURTYPES = {
+  lente: { naam: 'Lente', uitleg: 'Warm, licht en fris', ja: ['ecru', 'beige', 'camel', 'geel', 'oranje', 'turkoois', 'roze', 'lichtblauw', 'groen'], nee: ['zwart', 'antraciet', 'bordeaux'] },
+  zomer: { naam: 'Zomer', uitleg: 'Koel, zacht en gedempt', ja: ['lichtblauw', 'lila', 'oudroze', 'roze', 'grijs', 'marine', 'denim', 'salie', 'taupe'], nee: ['oranje', 'oker', 'zwart'] },
+  herfst: { naam: 'Herfst', uitleg: 'Warm, diep en aards', ja: ['terracotta', 'oker', 'kaki', 'bruin', 'camel', 'ecru', 'bordeaux', 'oranje', 'groen'], nee: ['fuchsia', 'lila', 'zwart'] },
+  winter: { naam: 'Winter', uitleg: 'Koel, helder en contrastrijk', ja: ['zwart', 'wit', 'marine', 'blauw', 'rood', 'fuchsia', 'paars', 'antraciet', 'bordeaux'], nee: ['oker', 'beige', 'camel'] },
+};
+/* wat er bij je gezicht zit, telt voor het kleurtype */
+const bijGezicht = i => ['bovenstuk', 'kleedje', 'jas'].includes(i.categorie) || ['sjaal', 'foulard'].includes(i.soort);
 
 export function seizoenVan(datum = new Date()) {
   const m = datum.getMonth();
@@ -274,6 +284,17 @@ function beoordeel(items, ctx) {
   const warm = items.reduce((a, i) => a + soortInfo(i).w, 0);
   if (ctx.gelegenheid !== 'sport') score -= Math.min(1.5, Math.max(0, Math.abs(warm - ctx.warmte) - 1) * .35);
 
+  /* weer: regen, wind en grote verschillen op één dag */
+  if (ctx.weer) {
+    const w = weerScore(items, ctx.weer); score += w.s; redenen.push(...w.redenen);
+  }
+  const type = KLEURTYPES[ctx.profiel.kleurtype];
+  if (type) {
+    const g = items.filter(i => bijGezicht(i) && hoofdkleur(i)), goed = g.filter(i => type.ja.includes(hoofdkleur(i)));
+    if (g.length) score += .9 * goed.length / g.length - .7 * g.filter(i => type.nee.includes(hoofdkleur(i))).length / g.length;
+    if (goed.length) redenen.push([.94, `${hoofd(hoofdkleur(goed[0]))} dicht bij je gezicht past bij je ${type.naam.toLowerCase()}type.`]);
+  }
+
   /* voorkeuren, doelen en wat je lang niet droeg */
   const alleKl = items.flatMap(i => i.kleuren || []);
   if (alleKl.some(k => ctx.profiel.graag.includes(k))) score += .4;
@@ -292,6 +313,48 @@ function beoordeel(items, ctx) {
   /* wat je eerder goed of niet goed vond */
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) score += (ctx.paren[paar(items[i].id, items[j].id)] || 0) * .8;
   return { score, redenen: redenen.sort((a, b) => b[0] - a[0]).map(r => r[1]), stijl: stijl && stijl.s > .45 ? stijl.k : null, kleur: kl.s };
+}
+/* Meer dan 40% kans op regen telt als regenweer; vanaf 50 km/u windstoten klapt een paraplu om. */
+export const regent = w => w.regen > 40;
+export const stormt = w => w.vlagen >= 50;
+const OPEN = ['sandalen', 'sandalen met hak', 'espadrilles', "ballerina's"], WAAIT = ['maxirok', 'korte rok', 'zomerkleedje', 'maxikleedje'];
+export const heeftKap = i => !!i.kap || ['parka', 'regenjas'].includes(i.soort);
+const tegenRegen = i => !!i.regenbestendig || i.soort === 'regenjas';
+function weerScore(items, w) {
+  let s = 0; const redenen = [], jas = items.find(i => i.categorie === 'jas'), sch = items.find(i => i.categorie === 'schoenen');
+  if (regent(w)) {
+    s -= 3 * items.filter(i => i.materiaal === 'suède').length;
+    if (sch && OPEN.includes(sch.soort)) s -= 2;
+    if (sch && ['bottines', 'laarzen'].includes(sch.soort) && sch.materiaal !== 'suède') s += .6;
+    if (jas && tegenRegen(jas)) s += 1.1;
+    if (jas && heeftKap(jas)) s += stormt(w) ? 1.4 : .9;
+    if (jas && (tegenRegen(jas) || heeftKap(jas))) redenen.push([1.2, `Met ${w.regen}% kans op regen ben je goed af met je ${jas.soort}${heeftKap(jas) ? ' met kap' : ''}.`]);
+  }
+  if (w.wind >= 35 || stormt(w)) s -= 1.1 * items.filter(i => WAAIT.includes(i.soort) || i.soort === 'hoed').length;
+  if (w.sneeuw || w.min <= 0) { if (sch && soortInfo(sch).hak) s -= 2; if (sch && sch.soort === 'laarzen') s += .5; }
+  if (w.max - w.min >= 9 && items.some(i => soortInfo(i).laag)) { s += .8; redenen.push([1.1, `Tussen ${w.min}° en ${w.max}° is een laagje dat je kan uitdoen slim.`]); }
+  return { s, redenen };
+}
+/* Concrete waarschuwingen bij deze outfit en dit weer */
+export function letOp(items, w) {
+  if (!w) return [];
+  const uit = [], jas = items.find(i => i.categorie === 'jas'), sch = items.find(i => i.categorie === 'schoenen');
+  if (regent(w)) {
+    const su = items.filter(i => i.materiaal === 'suède');
+    if (su.length) uit.push(`${w.regen}% kans op regen: laat je ${lijst(su.map(i => i.soort))} van suède beter thuis.`);
+    else if (sch && OPEN.includes(sch.soort)) uit.push(`${w.regen}% kans op regen: je ${sch.soort} houden je voeten niet droog.`);
+    if (!jas || !heeftKap(jas)) uit.push(stormt(w) ? 'Te veel wind voor een paraplu: neem liever een jas met kap.' : 'Neem een paraplu mee.');
+  }
+  if (w.wind >= 35 || stormt(w)) { const x = items.find(i => WAAIT.includes(i.soort) || i.soort === 'hoed'); if (x) uit.push(`Het waait stevig: hou je ${x.soort} in de gaten.`); }
+  if ((w.sneeuw || w.min <= 0) && sch && soortInfo(sch).hak) uit.push('Kans op gladheid: hakken zijn vandaag geen goed idee.');
+  return uit;
+}
+/* gevoelstemperatuur → hoeveel warmte een outfit samen mag hebben */
+export function warmteVoor(t) {
+  const P = [[-5, 9], [2, 8], [8, 6.5], [13, 5], [17, 3.8], [21, 2.3], [26, 1], [32, 0]];
+  if (t <= P[0][0]) return P[0][1];
+  for (let i = 1; i < P.length; i++) if (t <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (t - a) / (b - a); }
+  return 0;
 }
 const paar = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 /* meningen: [{itemIds, goed}] → gewicht per paar, zodat de stylist leert welke stukken je samen (niet) mooi vindt */
@@ -329,11 +392,13 @@ function ruis(tekst, zaad) { let h = 2166136261 ^ zaad; for (let i = 0; i < teks
 
 export function maakContext(o = {}) {
   const profiel = { ...LEEG_PROFIEL, ...(o.profiel || {}) }, seizoen = o.seizoen || seizoenVan();
-  return { profiel, seizoen, gelegenheid: o.gelegenheid || null,
+  const w = o.weer || null, extra = !w ? [] : w.voelt >= 21 ? ['zomer'] : w.voelt >= 13 ? ['lente', 'herfst'] : w.voelt < 7 ? ['winter'] : [];
+  return { weer: w, seizoenen: uniek([seizoen, ...extra]), jasNodig: w ? w.voelt < 17 || regent(w) : seizoen !== 'zomer',
+    profiel, seizoen, gelegenheid: o.gelegenheid || null,
     stijlen: (o.stijlen && o.stijlen.length ? o.stijlen : profiel.stijlen).filter(s => STIJLEN[s]),
     kleuren: o.kleuren || [], soorten: o.soorten || [], nietSoorten: o.nietSoorten || [], nietKleuren: o.nietKleuren || [],
     comfort: !!o.comfort || profiel.doelen.includes('comfort'), geenHakken: !!o.geenHakken || profiel.geenHakken,
-    warmte: WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, metId: o.metId || null };
+    warmte: w ? warmteVoor(w.voelt) : WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, vermijd: o.vermijd || [], metId: o.metId || null };
 }
 
 /* Geeft { outfits, soepel, mist }. soepel = gelegenheid/seizoen losgelaten omdat er anders niets was. */
@@ -346,7 +411,7 @@ export function stelVoor(kast, opties = {}, aantal = 3) {
     if (ctx.nietSoorten.includes(i.soort) || (i.kleuren || []).some(k => ctx.nietKleuren.includes(k))) return false;
     if (ctx.geenHakken && s.hak) return false;
     if ((ctx.gelegenheid === 'sport') !== (s.f <= .5) && (ctx.gelegenheid === 'sport' || s.f <= .5) && !(ctx.gelegenheid === 'sport' && (i.gelegenheden || []).includes('sport'))) return false;
-    if (streng < 2 && i.seizoenen && i.seizoenen.length && !i.seizoenen.includes(ctx.seizoen)) return false;
+    if (streng < 2 && i.seizoenen && i.seizoenen.length && !i.seizoenen.some(s => ctx.seizoenen.includes(s))) return false;
     if (streng < 1 && ctx.gelegenheid && i.gelegenheden && i.gelegenheden.length && !i.gelegenheden.includes(ctx.gelegenheid)) return false;
     return true;
   };
@@ -394,19 +459,20 @@ function bouw(l, cat, ctx, aantal) {
   const vl = vraag('bovenstuk').filter(x => SOORTEN[x].laag), laagKeuze = met && lagen.includes(met) ? [met] : vl.length ? lagen.filter(i => vl.includes(i.soort)) : lagen;
   if (ctx.gelegenheid !== 'sport') stap(laagKeuze, laagKeuze.includes(met) || vl.length);
   const jassen = kies('jas', cat(l, 'jas'));
-  if (ctx.seizoen !== 'zomer' || vraag('jas').length || jassen.includes(met)) stap(jassen, true);
+  if (ctx.jasNodig || vraag('jas').length || jassen.includes(met)) stap(jassen, true);
   stap(kies('tas', cat(l, 'tas')), true);
   const acc = kies('accessoire', cat(l, 'accessoire')); stap(acc, acc.length === 1 && acc[0] === met || vraag('accessoire').length);
-  const uit = [], r = rang(set);
+  const uit = [], r = rang(set).filter(o => !ctx.vermijd.includes(o.items.map(i => i.id).sort().join()));
   const kernIds = o => o.items.filter(i => ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie) && i !== met).map(i => i.id);
   /* eerst echt verschillende outfits, daarna aanvullen */
-  for (const max of [0, 1]) for (const o of r) {
+  /* kleine kast: desnoods dezelfde basis met andere schoenen, jas of tas */
+  for (const max of [0, 1, 2]) for (const o of r) {
     if (uit.length >= aantal) break;
-    if (uit.some(u => u === o || kernIds(u).filter(x => kernIds(o).includes(x)).length > max || kernIds(o).length && kernIds(u).join() === kernIds(o).join())) continue;
-    if (met && !kernIds(o).length && uit.length) continue;
+    if (max === 2 ? uit.some(u => u === o || o.items.filter(i => !u.items.includes(i)).length < 2) : uit.some(u => u === o || kernIds(u).filter(x => kernIds(o).includes(x)).length > max || kernIds(o).length && kernIds(u).join() === kernIds(o).join())) continue;
+    if (max < 2 && met && !kernIds(o).length && uit.length) continue;
     uit.push(o);
   }
-  return uit.map((o, n) => ({ itemIds: o.items.map(i => i.id), score: o.score, stijl: o.stijl, titel: titel(o, ctx), redenen: o.redenen.slice(0, 2), tip: tipVoor(o.items, { ...ctx, zaad: ctx.zaad + n }, o.stijl) }));
+  return uit.map((o, n) => ({ itemIds: o.items.map(i => i.id), score: o.score, stijl: o.stijl, titel: titel(o, ctx), redenen: o.redenen.slice(0, 2), letOp: letOp(o.items, ctx.weer), tip: tipVoor(o.items, { ...ctx, zaad: ctx.zaad + n }, o.stijl) }));
 }
 
 function titel(o, ctx) {
@@ -414,6 +480,12 @@ function titel(o, ctx) {
   const voor = { werk: 'voor het werk', casual: 'voor een gewone dag', feestelijk: 'voor een feestje', sport: 'om te sporten' }[ctx.gelegenheid];
   if (s) return voor ? `${s} ${voor}` : s;
   return voor ? hoofd(voor) : `Fijne ${ctx.seizoen}look`;
+}
+
+/* Eén zelfgekozen combinatie beoordelen (voor de outfit-slotmachine) */
+export function beoordeelLook(items, opties = {}) {
+  const ctx = opties.stijlen && opties.seizoenen ? opties : maakContext(opties), r = beoordeel(items, ctx);
+  return { ...r, letOp: letOp(items, ctx.weer) };
 }
 
 /* ---------- Wat ontbreekt er nog in je kast? ---------- */

@@ -2,14 +2,19 @@
 
 Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. Alles blijft op je eigen toestel en werkt zonder internet.
 
-## Wat er al is (stap 1)
+## Wat er al is
 
-- **Mijn Kast** met foto's, zoeken, filters (categorie, seizoen, kleur, stijl, gelegenheid, was-status, lang niet gedragen) en sortering.
-- **Tot 40 foto's tegelijk** toevoegen: de app haalt de achtergrond weg, stelt de hoofdkleur voor en verkleint alles (max. 120 KB per foto, plus een voorbeeld van max. 24 KB).
-- **Per stuk:** aankoopprijs, aantal keer gedragen, kost per keer, wasmand, archief en details voor de stylist.
+- **Vandaag:** weer via Open-Meteo, een stylist die outfits uit je eigen kast voorstelt en uitlegt waarom, je outfit noteren, stukken in de was doen en outfits klaarzetten voor de komende dagen.
+- **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
+- **Mijn stijl:** stijlen, doelen, kleurtype (lente, zomer, herfst, winter), vijf lievelingskleuren en kleuren die je liever niet draagt.
+- **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.
+- **Kast-Inzichten:** kleurbubbels, stijlbalans, beste investeringen en kandidaten voor Vinted of de Kringwinkel.
+- **Outfits:** de slotmachine met drie rijen en slotjes, en je bewaarde looks.
 - **Back-up** in één zip, met samenvoegen of vervangen bij het terugzetten.
 
-Nog te bouwen: Vandaag met weer, stylist en weekplanning (2), moodboard en stylist-studio (3), inpaklijst (4), Supabase en Whering-import (5). De regels van de stylist staan al in `stylist.js`, maar zijn nog niet zichtbaar in de app.
+Foto's staan in IndexedDB: 600 px breed (max. 80 KB) plus een voorbeeld van max. 24 KB.
+
+Nog te bouwen: vrij moodboard en aankoop-check, inpaklijst, Supabase en Whering-import.
 
 ## Online zetten
 
@@ -30,6 +35,8 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `foto.js` | Verkleinen, bijsnijden en kleurherkenning |
 | `knip.js`, `knip-worker.js`, `vendor/knip/` | Achtergrond verwijderen op het toestel |
 | `stylist.js` | Soorten, kleuren, stijlen en stylistregels |
+| `vandaag.js`, `studio.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |
+| `weer.js`, `inzicht.js` | Weer en berekeningen voor de inzichten |
 | `backup.js` | Back-up als zip |
 | `sw.js`, `manifest.webmanifest` | Installeren en offline werken |
-| `tests/` | `node --test tests/logica.test.mjs` |
+| `tests/` | `node --test tests/*.mjs` |

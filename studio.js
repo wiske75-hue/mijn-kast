@@ -1,0 +1,85 @@
+/* Outfits & Stylist-studio: de outfit-slotmachine en je bewaarde looks */
+import { S } from './store.js';
+import { beoordeelLook, maakContext, soortInfo } from './stylist.js';
+import { $, h, ic, scherm, vandaag, items, beeld, beelden, fotoUrl } from './hulp.js';
+import { stylistOpties, lookKaart, lookVan } from './looks.js';
+
+/* banen: top + jas/laagje, broek/rok/kleedje, schoenen + tas. Elke rij heeft één slotje. */
+const RIJ = [['top', 'jas'], ['mid'], ['sch', 'tas']], TITEL = ['Boven', 'Onder of kleedje', 'Schoenen & tas'];
+const NAAM = { top: 'Bovenstuk', jas: 'Jas of laagje', mid: 'Broek, rok of kleedje', sch: 'Schoenen', tas: 'Tas' }, ZONDER = { jas: 'Zonder jas', tas: 'Zonder tas' };
+const G = { k: {}, slot: [false, false, false], seizoen: true, schoon: true, ctx: null, schaal: null };
+let L = {};
+const isKleed = id => id && S.items[id] && S.items[id].categorie === 'kleedje';
+function lijsten() {
+  const ok = i => !i.gearchiveerd && soortInfo(i).f > .5 && (!G.schoon || i.was !== 'wasmand') && (!G.seizoen || !(i.seizoenen || []).length || i.seizoenen.some(s => G.ctx.seizoenen.includes(s)));
+  const van = (baan, f) => { const r = RIJ.findIndex(x => x.includes(baan)); return items().filter(i => f(i) && (ok(i) || (G.slot[r] && G.k[baan] === i.id))).sort((a, b) => b.id.localeCompare(a.id)).map(i => i.id); };
+  const c = x => i => i.categorie === x, laag = i => !!soortInfo(i).laag;
+  L = { top: van('top', i => c('bovenstuk')(i) && !laag(i)), jas: [null, ...van('jas', i => c('jas')(i) || laag(i))], sch: van('sch', c('schoenen')), tas: [null, ...van('tas', c('tas'))] };
+  /* bovenste rij op slot met een bovenstuk: dan enkel nog broeken en rokken */
+  L.mid = [...van('mid', c('onderstuk')), ...(G.slot[0] && !isKleed(G.k.mid) ? [] : van('mid', c('kleedje')))];
+  for (const b in L) if (!L[b].includes(G.k[b] ?? null)) G.k[b] = L[b][0] ?? null;
+}
+const nuIds = (k = G.k) => [isKleed(k.mid) ? null : k.top, k.mid, k.jas, k.sch, k.tas].filter(Boolean);
+const kies = l => l[Math.floor(Math.random() * l.length)] ?? null;
+function gok() { const k = { ...G.k }; RIJ.forEach((r, n) => { if (!G.slot[n]) r.forEach(b => { k[b] = kies(b === 'jas' && G.ctx.jasNodig && L.jas.length > 1 ? L.jas.slice(1) : L[b]); }); }); return k; }
+const score = k => beoordeelLook(nuIds(k).map(id => S.items[id]), G.ctx);
+function oordeel() {
+  const ids = nuIds(), el = $('#oordeel'); if (!el) return;
+  const vol = G.k.mid && (isKleed(G.k.mid) || G.k.top);
+  if (!vol) { el.innerHTML = '<b>Nog niet compleet</b><span>Voeg een bovenstuk en een broek of rok toe, of een kleedje.</span>'; return; }
+  if (!G.schaal) { const slot = G.slot; G.slot = [false, false, false]; G.schaal = Array.from({ length: 90 }, () => score(gok()).score).sort((a, b) => a - b); G.slot = slot; }
+  const r = score(G.k), deel = G.schaal.filter(s => s < r.score).length / G.schaal.length;
+  const [t, n] = deel > .8 && r.kleur >= .7 ? ['Topmatch!', 4] : deel > .55 ? ['Mooie match', 3] : deel > .25 ? ['Kan zeker', 2] : ['Schuurt een beetje', 1];
+  el.innerHTML = `<b>${t}</b><span class="punten" aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= n ? ' class="vol"' : ''}></i>`).join('')}</span><span>${h(r.letOp[0] || r.redenen[0] || 'Probeer eens een andere kleur bij de schoenen of tas.')}</span>`;
+  const b = $('#studiohart'), vast = !!lookVan(ids); b.dataset.ids = $('#studiodraag').dataset.ids = ids.join(); b.setAttribute('aria-pressed', vast); $('span', b).textContent = vast ? 'Bewaard' : 'Bewaar look';
+}
+const tegel = (b, id) => `<div class="tegel">${id ? beeld(S.items[id], S.items[id].was === 'wasmand' ? 'In de was' : '') : `<span class="beeld zonder">${ZONDER[b]}</span>`}</div>`;
+const baan = b => `<div class="baanvak${b === 'top' && isKleed(G.k.mid) ? ' uit' : ''}" data-b="${b}">${L[b].length ? `<div class="baan" data-baan="${b}" tabindex="0" role="group" aria-label="${NAAM[b]}, swipe om te kiezen">${L[b].map(id => tegel(b, id)).join('')}</div>${L[b].length > 1 ? `<button class="pijl l" data-act="schuif" data-b="${b}" data-n="-1" aria-label="Vorige: ${NAAM[b]}">${ic('links')}</button><button class="pijl r" data-act="schuif" data-b="${b}" data-n="1" aria-label="Volgende: ${NAAM[b]}">${ic('rechts')}</button>` : ''}` : `<div class="tegel"><span class="beeld zonder">Nog geen ${NAAM[b].toLowerCase()}</span></div>`}${b === 'top' ? '<span class="nietnodig">Je draagt een kleedje</span>' : ''}</div>`;
+
+let wachters = [];
+export function toonStudio() {
+  wachters.forEach(w => w.disconnect()); wachters = [];
+  G.ctx = maakContext(stylistOpties(vandaag())); G.schaal = null; lijsten();
+  const looks = Object.values(S.looks).sort((a, b) => b.id.localeCompare(a.id)), kan = items().some(i => !i.gearchiveerd && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie));
+  scherm.innerHTML = `<header class="kop"><div><h1>Outfits</h1><p class="mut">Swipe, zet vast en bewaar</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header>
+    ${kan ? `<section class="slot">${RIJ.map((r, n) => `<div class="slotrij${G.slot[n] ? ' vast' : ''}" data-rij="${n}"><div class="banen n${r.length}">${r.map(baan).join('')}</div><button class="slotje" data-act="slot" data-n="${n}" aria-pressed="${G.slot[n]}" aria-label="${TITEL[n]} ${G.slot[n] ? 'losmaken' : 'vastzetten'}">${ic(G.slot[n] ? 'slot' : 'slotopen')}</button></div>`).join('')}
+      <div id="oordeel" aria-live="polite"></div>
+      <div class="rij"><button class="knop hoofd" data-act="draai"${G.slot.every(Boolean) ? ' disabled' : ''}>${ic('dobbel')}Draai</button><button class="knop hartknop" id="studiohart" data-act="hart-studio">${ic('hart')}<span>Bewaar look</span></button></div>
+      <button class="knop breed" id="studiodraag" data-act="draag-outfit" data-ids="">Dit draag ik vandaag</button><div class="chips"><button class="chip" data-act="g-filter" data-v="seizoen" aria-pressed="${G.seizoen}">Voor dit seizoen</button><button class="chip" data-act="g-filter" data-v="schoon" aria-pressed="${G.schoon}">Enkel schoon</button></div></section>` : '<section class="leeg"><h2>Eerst wat kleren</h2><p class="mut">Voeg minstens een bovenstuk en een broek, of een kleedje toe. Dan kan je hier beginnen swipen.</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></section>'}
+    <section class="blok"><h2>Mijn looks${looks.length ? ` <span class="mut">${looks.length}</span>` : ''}</h2>${looks.length ? `<div class="rooster">${looks.map(lookKaart).join('')}</div>` : '<p class="mut">Je bewaarde combinaties komen hier te staan.</p>'}</section>`;
+  beelden($('.blok', scherm));
+  scherm.querySelectorAll('.baan').forEach(el => {
+    const b = el.dataset.baan, w = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { w.unobserve(e.target); fotoIn(e.target); } }), { root: el, rootMargin: '0px 300%' });
+    wachters.push(w); el.querySelectorAll('[data-foto]').forEach(x => w.observe(x));
+    el.scrollLeft = Math.max(0, L[b].indexOf(G.k[b] ?? null)) * el.clientWidth;
+    let t; el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => gekozen(b, el), 90); }, { passive: true });
+  });
+  if (kan) oordeel();
+}
+const fotoIn = async el => { const r = await fotoUrl(el.dataset.foto, 'klein').catch(() => null); if (r) { const i = new Image(); i.alt = ''; i.src = r.url; el.classList.toggle('los', !!r.los); el.replaceChildren(i, ...el.querySelectorAll('.label')); } };
+function gekozen(b, el) {
+  if (!el.isConnected || !el.clientWidth) return; const id = L[b][Math.round(el.scrollLeft / el.clientWidth)] ?? null; if (id === (G.k[b] ?? null)) return;
+  G.k[b] = id; if (b === 'mid') $('[data-b=top]', scherm).classList.toggle('uit', !!isKleed(id));
+  if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(8);
+  oordeel();
+}
+const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function rolNaar(b, id) {
+  const el = $(`[data-baan=${b}]`, scherm), n = L[b].indexOf(id ?? null); if (!el || n < 0) return; const w = el.clientWidth, nu = Math.round(el.scrollLeft / w);
+  /* ver weg? eerst dichterbij springen, dan de laatste stukken laten rollen zoals een echte slotmachine */
+  if (Math.abs(n - nu) > 7) { el.style.scrollSnapType = 'none'; el.scrollLeft = (n - Math.sign(n - nu) * 6) * w; el.style.scrollSnapType = ''; }
+  el.scrollTo({ left: n * w, behavior: rustig() ? 'auto' : 'smooth' });
+}
+export function naarStudio(ids) {
+  G.slot = [false, false, false]; G.seizoen = G.schoon = false; G.k = { jas: null, tas: null };
+  for (const id of ids) { const i = S.items[id]; if (!i) continue; const b = soortInfo(i).laag || i.categorie === 'jas' ? 'jas' : { bovenstuk: 'top', onderstuk: 'mid', kleedje: 'mid', schoenen: 'sch', tas: 'tas' }[i.categorie]; if (b && (b !== 'jas' || !G.k.jas || i.categorie === 'jas')) G.k[b] = id; }
+}
+export const acties = {
+  slot: d => { G.slot[+d.n] = !G.slot[+d.n]; const y = scrollY; toonStudio(); scrollTo(0, y); const b = $(`.slotje[data-n="${d.n}"]`); if (b) b.focus({ preventScroll: true }); },
+  'g-filter': d => { G[d.v] = !G[d.v]; toonStudio(); },
+  schuif: d => { const el = $(`[data-baan=${d.b}]`), n = L[d.b].length; const i = (Math.round(el.scrollLeft / el.clientWidth) + +d.n + n) % n; rolNaar(d.b, L[d.b][i]); },
+  draai: () => {
+    if (!L.mid.length) return; const nu = nuIds().join(), l = Array.from({ length: 70 }, gok).filter(k => k.mid && nuIds(k).join() !== nu).map(k => ({ k, s: score(k).score })).sort((a, b) => b.s - a.s).slice(0, 7);
+    if (!l.length) return; const k = kies(l).k; RIJ.flat().forEach((b, n) => { if (k[b] !== G.k[b]) setTimeout(() => rolNaar(b, k[b]), rustig() ? 0 : n * 110); });
+  },
+};

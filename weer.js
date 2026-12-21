@@ -1,0 +1,43 @@
+/* Weer via Open-Meteo (gratis, zonder sleutel). Enkel je afgeronde plaats gaat daarheen. */
+const VELD = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max';
+async function haal(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('Het weer is even niet bereikbaar.');
+  return r.json();
+}
+export const rond = x => Math.round(x * 10) / 10; // ongeveer 10 km nauwkeurig
+export async function zoekPlaats(naam) {
+  const j = await haal(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=nl&format=json&name=${encodeURIComponent(naam)}`);
+  return (j.results || []).map(p => ({ naam: p.name, uitleg: [p.admin2 || p.admin1, p.country].filter(Boolean).join(', '), lat: rond(p.latitude), lon: rond(p.longitude) }));
+}
+export async function haalWeer({ lat, lon }) {
+  return leesWeer(await haal(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=${VELD}&timezone=auto&forecast_days=7`));
+}
+export function leesWeer(j) {
+  const d = j.daily, n = (k, i, x = 0) => { const v = d[k] && d[k][i]; return Number.isFinite(v) ? Math.round(v) : x; };
+  if (!d || !Array.isArray(d.time)) throw new Error('Het weer is even niet bereikbaar.');
+  const dagen = {};
+  d.time.forEach((t, i) => {
+    if (!Number.isFinite(d.temperature_2m_max[i])) return;
+    const max = n('temperature_2m_max', i), min = n('temperature_2m_min', i), code = n('weather_code', i, 3);
+    /* overdag ben je buiten: het warmste deel weegt zwaarder dan de nacht */
+    const voelt = Math.round(n('apparent_temperature_max', i, max) * .7 + n('apparent_temperature_min', i, min) * .3);
+    dagen[t] = { max, min, voelt, code, regen: n('precipitation_probability_max', i), mm: n('precipitation_sum', i), wind: n('wind_speed_10m_max', i), vlagen: n('wind_gusts_10m_max', i), sneeuw: (code >= 71 && code <= 77) || code === 85 || code === 86 };
+  });
+  return { op: Date.now(), nu: j.current && Number.isFinite(j.current.temperature_2m) ? Math.round(j.current.temperature_2m) : null, dagen };
+}
+export function soortWeer(c) {
+  if (c <= 1) return ['zon', 'Zonnig']; if (c === 2) return ['wolk', 'Half bewolkt']; if (c === 3) return ['wolk', 'Bewolkt'];
+  if (c <= 48) return ['mist', 'Mistig']; if (c <= 57) return ['regen', 'Motregen']; if (c <= 67) return ['regen', 'Regen']; if (c <= 77) return ['sneeuw', 'Sneeuw'];
+  if (c <= 82) return ['regen', 'Buien']; if (c <= 86) return ['sneeuw', 'Sneeuwbuien']; return ['onweer', 'Onweer'];
+}
+/* Laagjesadvies in één à twee zinnen */
+export function advies(w) {
+  const t = w.voelt, uit = [];
+  uit.push(t < 3 ? 'Warm inpakken: trui, dikke jas en sjaal.' : t < 9 ? 'Een warme trui en een stevige jas.' : t < 14 ? 'Laagjes: een trui of cardigan met een jas erover.' : t < 18 ? 'Een licht laagje en een dunne jas volstaan.' : t < 23 ? 'Lichte kledij, met een laagje voor ’s avonds.' : 'Luchtig en licht, het wordt warm.');
+  if (w.sneeuw) uit.push('Sneeuw op komst: kies schoenen met grip.');
+  else if (w.regen > 40) uit.push(w.vlagen >= 50 ? `${w.regen}% kans op regen en stevige wind: een jas met kap werkt beter dan een paraplu. Geen suède schoenen.` : `${w.regen}% kans op regen: neem een jas met kap of een paraplu, en laat suède schoenen thuis.`);
+  else if (w.vlagen >= 50) uit.push(`Windstoten tot ${w.vlagen} km/u: een winddichte jas is geen luxe.`);
+  if (w.max - w.min >= 9 && t >= 9 && uit.length < 2) uit.push(`Van ${w.min}° naar ${w.max}°: zorg dat je iets kan uitdoen.`);
+  return uit.join(' ');
+}
