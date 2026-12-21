@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mijn Kast &amp; Outfits</title>
+<meta name="description" content="Je persoonlijke digitale garderobe, stylist, outfitplanner en inpaklijst.">
+<meta name="theme-color" content="#FFF8EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1620" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="scherm"></main>
+<nav class="pil" aria-label="Hoofdmenu"></nav>
+<dialog id="blad" class="blad"></dialog>
+<dialog id="vraag" class="vraag"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Deze app heeft JavaScript nodig.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

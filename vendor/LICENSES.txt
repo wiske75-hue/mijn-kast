@@ -1,0 +1,5 @@
+vendor/knip/ort.wasm.*: ONNX Runtime Web 1.31.1, Microsoft (MIT), https://github.com/microsoft/onnxruntime
+vendor/knip/u2netp.onnx: U²-Netp, Xuebin Qin e.a. (Apache-2.0), https://github.com/xuebinqin/U-2-Net, ONNX-versie uit https://github.com/danielgatis/rembg
+
+fonts/manrope: SIL Open Font License 1.1, Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
+fonts/fraunces: SIL Open Font License 1.1, Copyright The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)

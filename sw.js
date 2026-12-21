@@ -1,0 +1,18 @@
+/* Zorgt dat de app zonder internet opent. Verhoog VERSIE bij elke nieuwe versie.
+   Andere apps op hetzelfde adres (…github.io) hebben hun eigen cache: enkel "mijn-kast-…" opruimen. */
+const VERSIE = 'mijn-kast-v1', KNIP = 'mijn-kast-knip-1';
+const BESTANDEN = ['./', 'style.css', 'app.js', 'store.js', 'foto.js', 'knip.js', 'knip-worker.js', 'stylist.js', 'backup.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'fonts/manrope-latin.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/fraunces-latin.woff2'];
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSIE).then(c => c.addAll(BESTANDEN.map(b => new Request(b, { cache: 'reload' }))))));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mijn-kast-') && k !== VERSIE && k !== KNIP).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'vernieuw') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  /* de uitkniphulp (8 MB) pas bewaren bij het eerste gebruik */
+  if (u.pathname.includes('/vendor/knip/')) {
+    e.respondWith(caches.open(KNIP).then(async c => { const h = await c.match(e.request); if (h) return h; const r = await fetch(e.request); if (r.ok) await c.put(e.request, r.clone()).catch(() => {}); return r; }));
+    return;
+  }
+  e.respondWith(caches.open(VERSIE).then(async c => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) || fetch(e.request)));
+});
