@@ -20,7 +20,7 @@ export function lijktOp(zoek, item) {
   /* een andere kleur of een heel ander stuk kan de rest niet goedmaken */
   return { score: (.5 * kleur + .34 * soort + .16 * pas) * (kleur < .35 || soort < .5 ? .72 : 1), kleur, soort, pas };
 }
-export const kandidaten = (zoek, kast, max = 8) => kast.filter(i => !i.gearchiveerd).map(i => ({ id: i.id, ...lijktOp(zoek, i) })).filter(k => k.score > .2).sort((a, b) => b.score - a.score || (a.id < b.id ? 1 : -1)).slice(0, max);
+export const kandidaten = (zoek, kast, max = 8) => kast.filter(i => !i.gearchiveerd && !i.verborgen).map(i => ({ id: i.id, ...lijktOp(zoek, i) })).filter(k => k.score > .2).sort((a, b) => b.score - a.score || (a.id < b.id ? 1 : -1)).slice(0, max);
 
 const GEWICHT = { schoenen: .8, tas: .5, accessoire: .4 };
 /* → { rijen: [{zoek, keuzes, id, score, mist}], itemIds, procent, mist } */

@@ -14,8 +14,8 @@ const G = { deel: 'slot', k: {}, slot: [false, false, false], seizoen: true, sch
 let L = {};
 const isKleed = id => id && S.items[id] && S.items[id].categorie === 'kleedje';
 function lijsten() {
-  const ok = i => !i.gearchiveerd && soortInfo(i).f > .5 && (!G.schoon || i.was !== 'wasmand') && (!G.seizoen || !(i.seizoenen || []).length || i.seizoenen.some(s => G.ctx.seizoenen.includes(s)));
-  const van = (baan, f) => { const r = RIJ.findIndex(x => x.includes(baan)); return items().filter(i => f(i) && (ok(i) || (G.slot[r] && G.k[baan] === i.id))).sort((a, b) => b.id.localeCompare(a.id)).map(i => i.id); };
+  const ok = i => !i.gearchiveerd && !i.verborgen && soortInfo(i).f > .5 && (!G.schoon || i.was !== 'wasmand') && (!G.seizoen || !(i.seizoenen || []).length || i.seizoenen.some(s => G.ctx.seizoenen.includes(s)));
+  const van = (baan, f) => { const r = RIJ.findIndex(x => x.includes(baan)); return items().filter(i => f(i) && (ok(i) || (G.slot[r] || i.verborgen && !i.gearchiveerd) && G.k[baan] === i.id)).sort((a, b) => b.id.localeCompare(a.id)).map(i => i.id); };
   const c = x => i => i.categorie === x, laag = i => !!soortInfo(i).laag;
   L = { top: van('top', i => c('bovenstuk')(i) && !laag(i)), jas: [null, ...van('jas', i => c('jas')(i) || laag(i))], sch: van('sch', c('schoenen')), tas: [null, ...van('tas', c('tas'))] };
   /* bovenste rij op slot met een bovenstuk: dan enkel nog broeken en rokken */
@@ -74,6 +74,7 @@ function rolNaar(b, id) {
   el.scrollTo({ left: n * w, behavior: rustig() ? 'auto' : 'smooth' });
 }
 export const inInspo = () => G.deel === 'inspo';
+export const naarSlot = () => { G.deel = 'slot'; };
 export function naarStudio(ids) {
   G.deel = 'slot';  G.slot = [false, false, false]; G.seizoen = G.schoon = false; G.k = { jas: null, tas: null };
   for (const id of ids) { const i = S.items[id]; if (!i) continue; const b = soortInfo(i).laag || i.categorie === 'jas' ? 'jas' : { bovenstuk: 'top', onderstuk: 'mid', kleedje: 'mid', schoenen: 'sch', tas: 'tas' }[i.categorie]; if (b && (b !== 'jas' || !G.k.jas || i.categorie === 'jas')) G.k[b] = id; }

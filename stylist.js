@@ -323,6 +323,7 @@ function beoordeel(items, ctx) {
   if (alleKl.some(k => ctx.profiel.graag.includes(k))) score += .4;
   score -= 1.5 * uniek(alleKl.filter(k => ctx.profiel.liefstNiet.includes(k) && !ctx.kleuren.includes(k))).length;
   if (ctx.profiel.doelen.includes('kleur') && kern.some(i => KLEUR[hoofdkleur(i)] && !KLEUR[hoofdkleur(i)].neutraal)) score += .6;
+  score += .3 * Math.min(2, kern.filter(i => i.favoriet).length);
   if (ctx.kleuren.length) score += ctx.kleuren.some(k => alleKl.includes(k)) ? 2 : -2;
   const rust = ctx.dagenGeleden ? kern.map(i => [i, ctx.dagenGeleden(i.id)]) : [];
   const gewicht = ctx.profiel.doelen.some(d => d === 'variatie' || d === 'minder') ? 1.2 : .6;
@@ -427,7 +428,7 @@ export function maakContext(o = {}) {
 /* Geeft { outfits, soepel, mist }. soepel = gelegenheid/seizoen losgelaten omdat er anders niets was. */
 export function stelVoor(kast, opties = {}, aantal = 3) {
   const ctx = maakContext(opties);
-  const basis = kast.filter(i => !i.gearchiveerd && (i.was !== 'wasmand' || i.id === ctx.metId));
+  const basis = kast.filter(i => !i.gearchiveerd && (i.id === ctx.metId || i.was !== 'wasmand' && !i.verborgen));
   const past = (i, streng) => {
     if (i.id === ctx.metId) return true;
     const s = soortInfo(i);
@@ -520,7 +521,7 @@ export function sleutelstukken(kast, opties = {}, max = 3) {
     const fam = KLEUR[kleur];
     if (kast.some(i => !i.gearchiveerd && i.soort === soort && (kleur === 'meerkleurig' || (i.kleuren || []).some(x => x === kleur || KLEUR[x] && KLEUR[x].neutraal && fam.neutraal && KLEUR[x].temp === fam.temp)))) continue;
     const info = SOORTEN[soort], nieuw = { id: '~nieuw', naam: soort, soort, categorie: info.cat, kleuren: [kleur], seizoenen: info.s, gelegenheden: info.g };
-    const partners = kast.filter(i => !i.gearchiveerd && soortInfo(i).f > .5 && i.categorie !== info.cat && i.categorie !== 'accessoire'
+    const partners = kast.filter(i => !i.gearchiveerd && !i.verborgen && soortInfo(i).f > .5 && i.categorie !== info.cat && i.categorie !== 'accessoire'
       && !(info.cat === 'kleedje' && ['bovenstuk', 'onderstuk'].includes(i.categorie) && !soortInfo(i).laag) && !(i.categorie === 'kleedje' && ['bovenstuk', 'onderstuk'].includes(info.cat) && !info.laag)
       && (i.seizoenen || SEIZOENEN).some(s => info.s.includes(s)) && Math.abs(soortInfo(i).f - info.f) < 1.9 && kleurScore([nieuw, i], false).s >= .7);
     uit.push({ soort, kleur, stijl: st, aantal: partners.length });
@@ -531,7 +532,7 @@ export function sleutelstukken(kast, opties = {}, max = 3) {
 /* ---------- Shop je eigen kast: stukken die al lang liggen te wachten ---------- */
 /* dagen(i) = dagen sinds je het laatst droeg, of null als je dat nog nooit noteerde */
 export function vergeten(kast, { seizoen, dagen, zaad = 0, max = 3, vanaf = 45 }) {
-  const l = kast.filter(i => !i.gearchiveerd && i.was !== 'wasmand' && i.categorie !== 'accessoire' && soortInfo(i).f > .5 && (!(i.seizoenen || []).length || i.seizoenen.includes(seizoen)))
+  const l = kast.filter(i => !i.gearchiveerd && !i.verborgen && i.was !== 'wasmand' && i.categorie !== 'accessoire' && soortInfo(i).f > .5 && (!(i.seizoenen || []).length || i.seizoenen.includes(seizoen)))
     .map(i => ({ i, d: dagen(i) })).filter(x => x.d == null || x.d >= vanaf).map(x => ({ ...x, r: ruis(x.i.id, zaad) + (x.d == null ? .25 : Math.min(.5, x.d / 400)) })).sort((a, b) => b.r - a.r);
   const uit = []; for (const x of l) { if (uit.length >= max) break; if (!uit.some(u => u.i.categorie === x.i.categorie)) uit.push(x); }
   return uit;

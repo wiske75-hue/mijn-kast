@@ -51,6 +51,7 @@ export function toonLook(id) {
   open(l.naam, `<div class="duo"><div class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</div>${pop(ids, {})}</div><label class="veld"><span>Naam</span><input id="looknaam" maxlength="60" value="${h(l.naam)}"></label>
     <div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-ids="${h(ids.join())}" data-look="${h(id)}">Dit draag ik vandaag</button><button class="knop" data-act="naar-studio" data-ids="${h(ids.join())}">In de studio</button></div>
     <label class="veld"><span>Inplannen op</span><input id="lookdag" type="date" min="${vandaag()}"></label>
+    ${app.boekChips(id)}
     <div class="lijst">${ids.map(x => `<button class="regel" data-act="open" data-id="${h(x)}">${beeld(S.items[x])}<span><b>${h(S.items[x].naam)}</b><small>${S.items[x].was === 'wasmand' ? 'In de was' : h(S.items[x].merk || hoofd(S.items[x].soort))}</small></span></button>`).join('')}</div>
     <button class="knop rood" data-act="look-weg" data-ids="${h(l.stukken.map(s => s.itemId).join())}">Look verwijderen</button>`);
   $('#looknaam').onchange = veilig(async e => { const n = e.target.value.trim(); if (!n || !S.looks[id]) return; await put('looks', id, { ...S.looks[id], naam: n }); app.toon(); const t = $('.bkop h2', blad); if (t) t.textContent = n; });

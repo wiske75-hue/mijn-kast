@@ -3,6 +3,8 @@ import { S, put } from './store.js';
 import { KLEUR } from './stylist.js';
 import { kleurBalans, stijlBalans, besteInvesteringen, miskopen, pakBubbels } from './inzicht.js';
 import { $, h, euro, ic, items, keer, laatst, dagNr, dagPlus, vandaag, beeld, app, toast, veilig } from './hulp.js';
+let balk = () => '';
+export const zetBalk = f => { balk = f; };
 const pct = x => `${Math.round(x * 100)}%`;
 let gekozen = '', kb = null;
 const donker = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b < 140; };
@@ -16,7 +18,7 @@ export function inzichten() {
   if (!kb.groepen.some(g => g.naam === gekozen)) gekozen = (kb.groepen[0] || {}).naam;
   const B = 340, p = kb.groepen.length ? pakBubbels(kb.groepen.map(g => g.n), B) : null, a = kb.groepen.slice(0, 2);
   const zin = !a.length ? '' : `${pct(a[0].deel)} van je kast is ${a[0].naam.toLowerCase()}${a[1] ? `, ${pct(a[1].deel)} is ${a[1].naam.toLowerCase()}` : ''}.`;
-  return `<section class="kaart"><h2>Kleurbalans</h2>${p ? `<p>${h(zin)}</p>
+  return `${balk()}<section class="kaart"><h2>Kleurbalans</h2>${p ? `<p>${h(zin)}</p>
       <div class="bubbel" style="aspect-ratio:${B}/${Math.ceil(p.hoogte)}">${kb.groepen.map((g, i) => { const b = p.bubbels[i], P = (v, m) => (v / m * 100).toFixed(2) + '%'; return `<button data-act="i-bubbel" data-v="${h(g.naam)}" aria-pressed="${g.naam === gekozen}" aria-label="${h(g.naam)}, ${pct(g.deel)}" class="${g.hex ? '' : 'bont'}" style="left:${P(b.x, B)};top:${P(b.y, p.hoogte)};width:${P(b.r * 2, B)};${g.hex ? `background:${g.hex};` : ''}color:${g.hex && donker(g.hex) ? '#fff' : '#2b1d28'};animation-delay:${i * 60}ms">${b.r > 25 ? `<b>${pct(g.deel)}</b>` : ''}${b.r > 48 ? `<small>${h(g.naam)}</small>` : ''}</button>`; }).join('')}</div>
       <div id="bubbeluitleg" aria-live="polite">${uitleg()}</div>
       <ul class="legende">${kb.groepen.map(g => `<li><i class="${g.hex ? '' : 'bont'}" style="background:${g.hex}"></i>${h(g.naam)}<b>${pct(g.deel)}</b></li>`).join('')}</ul>

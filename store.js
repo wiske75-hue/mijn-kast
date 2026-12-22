@@ -2,7 +2,9 @@
    docs  = kledingstukken, dagen, looks, reizen, instellingen, gemeten kleuren per foto (tinten): {kind, id, data, m, del}
    fotos = {id, groot, klein, uitgeknipt}
    m (laatst gewijzigd) en del (verwijderd) zijn er voor het samenvoegen van back-ups en, later, synchronisatie. */
-export const KINDS = ['items', 'dagen', 'looks', 'reizen', 'meningen', 'settings', 'tinten', 'inspo'];
+export const KINDS = ['items', 'dagen', 'looks', 'reizen', 'meningen', 'settings', 'tinten', 'inspo', 'selfies', 'boeken'];
+/* soorten die een eigen foto hebben: enkel die foto's blijven bewaard en gaan mee in de back-up */
+export const MET_FOTO = ['items', 'inspo', 'selfies'];
 export const S = Object.fromEntries(KINDS.map(k => [k, {}]));
 let dbP = null;
 const open = () => dbP || (dbP = new Promise((res, rej) => {
@@ -48,7 +50,7 @@ export const alleDocs = () => tx(['docs'], 'readonly', t => t.objectStore('docs'
 export const fotoIds = () => tx(['fotos'], 'readonly', t => t.objectStore('fotos').getAllKeys());
 /* foto's van verwijderde stukken pas bij de volgende start opruimen, zodat "ongedaan maken" altijd kan */
 export async function ruimFotosOp() {
-  const nodig = new Set([...Object.values(S.items), ...Object.values(S.inspo)].map(i => i.fotoId)), weg = (await fotoIds()).filter(id => !nodig.has(id));
+  const nodig = new Set(MET_FOTO.flatMap(k => Object.values(S[k])).map(i => i.fotoId)), weg = (await fotoIds()).filter(id => !nodig.has(id));
   if (weg.length) await tx(['fotos'], 'readwrite', t => { weg.forEach(id => t.objectStore('fotos').delete(id)); });
 }
 /* Alles in één transactie: mislukt er iets, dan blijft je kast zoals ze was. */

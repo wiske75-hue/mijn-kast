@@ -1,5 +1,5 @@
 /* Back-up als gewone zip: gegevens.json + map fotos/. Foto's zijn al gecomprimeerd en worden enkel opgeslagen. */
-import { KINDS, alleDocs, fotoIds, foto } from './store.js';
+import { KINDS, MET_FOTO, alleDocs, fotoIds, foto } from './store.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
 export const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -44,7 +44,7 @@ export async function leesZip(blob) {
 
 export async function maakBackup() {
   const docs = await alleDocs(), bestanden = [], meta = [];
-  const nodig = new Set(docs.filter(d => ['items', 'inspo'].includes(d.kind) && !d.del).map(d => d.data.fotoId));
+  const nodig = new Set(docs.filter(d => MET_FOTO.includes(d.kind) && !d.del).map(d => d.data.fotoId));
   for (const id of await fotoIds()) {
     if (!nodig.has(id)) continue;
     const f = await foto(id), ext = b => ({ 'image/jpeg': 'jpg', 'image/png': 'png' })[b.type] || 'webp', groot = `fotos/${id}.${ext(f.groot)}`, klein = `fotos/${id}-klein.${ext(f.klein)}`;
