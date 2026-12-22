@@ -67,6 +67,10 @@ Bron: https://github.com/VoltAgent/awesome-design-md (MIT), gelezen: Pinterest, 
 
 Niet overgenomen: merkkleuren, lettertypes, hoofdletters en rechte hoeken. Dat zijn hun huisstijlen, wij hebben Kersenlak.
 
+## De jas kiest de gebruiker
+
+Voeg nooit zelf een jas toe aan een outfit, ook niet bij koud of nat weer: niet in voorstellen, Beste outfits, de slotmachine of de koffer. Enkel als iemand een jas aanduidt of ernaar vraagt, en dan zonder blazer eronder. Een blazer of cardigan als laagje mag wel. Weertips mogen een jas aanraden, zonder er een te kiezen.
+
 ## Beste outfits
 
 `besteOutfits()` in `stylist.js` kiest, `beste.js` toont.

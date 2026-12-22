@@ -26,7 +26,9 @@ function lijsten() {
 }
 const nuIds = (k = G.k) => [isKleed(k.mid) ? null : k.top, k.mid, k.jas, k.sch, k.tas].filter(Boolean);
 const kies = l => l[Math.floor(Math.random() * l.length)] ?? null;
-function gok() { const k = { ...G.k }; RIJ.forEach((r, n) => { if (!G.slot[n]) r.forEach(b => { k[b] = kies(b === 'jas' && G.ctx.jasNodig && L.jas.length > 1 ? L.jas.slice(1) : L[b]); }); }); return k; }
+/* een echte jas kiest de gebruiker zelf: draaien voegt er geen toe en haalt er geen weg */
+const isJas = id => (S.items[id] || {}).categorie === 'jas';
+function gok() { const k = { ...G.k }; RIJ.forEach((r, n) => { if (!G.slot[n]) r.forEach(b => { k[b] = b !== 'jas' ? kies(L[b]) : isJas(k.jas) ? k.jas : kies(L.jas.filter(id => !isJas(id))); }); }); return k; }
 const score = k => beoordeelLook(nuIds(k).map(id => S.items[id]), G.ctx);
 function oordeel() {
   const ids = nuIds(), el = $('#oordeel'); if (!el) return;

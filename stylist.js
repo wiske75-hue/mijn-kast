@@ -308,8 +308,8 @@ function beoordeel(items, ctx) {
   if (sch && tas && hoofdkleur(sch) && hoofdkleur(sch) === hoofdkleur(tas)) { score += .4; redenen.push([.88, `Je ${sch.soort} en ${tas.soort} in ${hoofdkleur(sch)} maken het geheel af.`]); }
 
   /* warmte */
-  const warm = items.reduce((a, i) => a + soortInfo(i).w, 0);
-  if (ctx.gelegenheid !== 'sport') score -= Math.min(1.5, Math.max(0, Math.abs(warm - ctx.warmte) - 1) * .35);
+  const warm = items.reduce((a, i) => a + soortInfo(i).w, 0), nodig = items.some(i => i.categorie === 'jas') ? ctx.warmte : zonderJas(ctx.warmte);
+  if (ctx.gelegenheid !== 'sport') score -= Math.min(1.5, Math.max(0, Math.abs(warm - nodig) - 1) * .35);
 
   /* weer: regen, wind en grote verschillen op één dag */
   if (ctx.weer) {
@@ -373,13 +373,15 @@ export function letOp(items, w) {
     const su = items.filter(i => i.materiaal === 'suède');
     if (su.length) uit.push(`${w.regen}% kans op regen: laat je ${lijst(su.map(i => i.soort))} van suède beter thuis.`);
     else if (sch && OPEN.includes(sch.soort)) uit.push(`${w.regen}% kans op regen: je ${sch.soort} houden je voeten niet droog.`);
-    if (!jas || !heeftKap(jas)) uit.push(stormt(w) ? 'Te veel wind voor een paraplu: neem liever een jas met kap.' : 'Neem een paraplu mee.');
+    if (!jas || !heeftKap(jas)) uit.push(stormt(w) ? 'Te veel wind voor een paraplu: neem liever een jas met kap.' : jas ? 'Neem een paraplu mee.' : 'Neem een jas met kap of een paraplu mee.');
   }
   if (w.wind >= 35 || stormt(w)) { const x = items.find(i => WAAIT.includes(i.soort) || i.soort === 'hoed'); if (x) uit.push(`Het waait stevig: hou je ${x.soort} in de gaten.`); }
   if ((w.sneeuw || w.min <= 0) && sch && soortInfo(sch).hak) uit.push('Kans op gladheid: hakken zijn vandaag geen goed idee.');
   return uit;
 }
 /* gevoelstemperatuur → hoeveel warmte een outfit samen mag hebben */
+/* geen jas in de outfit: de jas die de gebruiker zelf kiest, neemt een deel van de warmte op zich */
+const zonderJas = w => w - Math.min(3, Math.max(0, (w - 2) * .6));
 export function warmteVoor(t) {
   const P = [[-5, 9], [2, 8], [8, 6.5], [13, 5], [17, 3.8], [21, 2.3], [26, 1], [32, 0]];
   if (t <= P[0][0]) return P[0][1];
@@ -423,8 +425,7 @@ function ruis(tekst, zaad) { let h = 2166136261 ^ zaad; for (let i = 0; i < teks
 export function maakContext(o = {}) {
   const profiel = { ...LEEG_PROFIEL, ...(o.profiel || {}) }, seizoen = o.seizoen || seizoenVan();
   const w = o.weer || null, extra = !w ? [] : w.voelt >= 21 ? ['zomer'] : w.voelt >= 13 ? ['lente', 'herfst'] : w.voelt < 7 ? ['winter'] : [];
-  return { weer: w, seizoenen: uniek([seizoen, ...extra]), jasNodig: w ? w.voelt < 17 || regent(w) : seizoen !== 'zomer',
-    profiel, seizoen, gelegenheid: o.gelegenheid || null,
+  return { weer: w, seizoenen: uniek([seizoen, ...extra]), profiel, seizoen, gelegenheid: o.gelegenheid || null,
     stijlen: (o.stijlen && o.stijlen.length ? o.stijlen : profiel.stijlen).filter(s => STIJLEN[s]),
     kleuren: o.kleuren || [], soorten: o.soorten || [], nietSoorten: o.nietSoorten || [], nietKleuren: o.nietKleuren || [],
     comfort: !!o.comfort || profiel.doelen.includes('comfort'), geenHakken: !!o.geenHakken || profiel.geenHakken,
@@ -486,10 +487,12 @@ function bouw(l, cat, ctx, aantal) {
   set = snoei(rang(set)); if (!set.length) return [];
   const kies = (c, lijst) => met && lijst.includes(met) ? [met] : wil([], c) ? lijst : lijst.filter(i => vraag(c).includes(i.soort)).length ? lijst.filter(i => vraag(c).includes(i.soort)) : lijst;
   stap(kies('schoenen', cat(l, 'schoenen')), true);
-  const vl = vraag('bovenstuk').filter(x => SOORTEN[x].laag), laagKeuze = met && lagen.includes(met) ? [met] : vl.length ? lagen.filter(i => vl.includes(i.soort)) : lagen;
+  const jasGevraagd = !!vraag('jas').length || !!met && met.categorie === 'jas';
+  const vl = vraag('bovenstuk').filter(x => SOORTEN[x].laag), laagKeuze = met && lagen.includes(met) ? [met] : vl.length ? lagen.filter(i => vl.includes(i.soort)) : jasGevraagd ? lagen.filter(i => i.soort !== 'blazer') : lagen;
   if (ctx.gelegenheid !== 'sport') stap(laagKeuze, laagKeuze.includes(met) || vl.length);
   const jassen = kies('jas', cat(l, 'jas'));
-  if (ctx.jasNodig || vraag('jas').length || jassen.includes(met)) stap(jassen, true);
+  /* een jas kiest de gebruiker altijd zelf: enkel als die er een aanduidt of ernaar vraagt */
+  if (jasGevraagd) stap(jassen, true);
   stap(kies('tas', cat(l, 'tas')), true);
   const acc = kies('accessoire', cat(l, 'accessoire')); stap(acc, acc.length === 1 && acc[0] === met || vraag('accessoire').length);
   const uit = [], r = rang(set).filter(o => !ctx.vermijd.includes(o.items.map(i => i.id).sort().join()));

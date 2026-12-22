@@ -63,7 +63,7 @@ export function basis(r, kast) {
   bij('Ondergoed en slapen', 'ondergoed', `${o}× ondergoed`, n + 1 > 8 ? 'Onderweg eens wassen' : 'Eén reserve inbegrepen'); if (dicht) bij('Ondergoed en slapen', 'sokken', `${Math.min(8, dicht + 1)} paar sokken`); if (n > 1) bij('Ondergoed en slapen', 'pyjama', 'Pyjama');
   if (r.doen.includes('zwemmen')) bij('Ondergoed en slapen', 'zwemgoed', 'Zwemgoed'); if (n > 2) bij('Ondergoed en slapen', 'waszak', 'Zak voor vuile was');
   /* zeg het als de kast iets belangrijks niet heeft */
-  if (r.momenten.some(m => { const x = weerVan(r, m.dag); return x && x.voelt < 12 && m.itemIds.length && !m.itemIds.some(id => (kast.find(i => i.id === id) || {}).categorie === 'jas'); }) && !l.some(i => i.categorie === 'jas')) bij('Voor het weer', 'jas', 'Warme jas', 'Ik vond geen passende jas in je kast');
+  if (r.momenten.some(m => { const x = weerVan(r, m.dag); return x && x.voelt < 12 && m.itemIds.length && !m.itemIds.some(id => (kast.find(i => i.id === id) || {}).categorie === 'jas'); }) && !l.some(i => i.categorie === 'jas')) bij('Voor het weer', 'jas', 'Warme jas', 'Kies zelf welke jas je meeneemt');
   if (r.momenten.some(m => m.gel === 'sport' && !m.itemIds.length)) bij('Niet vergeten', 'sport', 'Sportkleren en sportschoenen', 'Hangen nog niet in je kast');
   if (w.some(x => x.regen > 40) && !heeft('paraplu')) bij('Voor het weer', 'paraplu', 'Kleine paraplu', 'Er is kans op regen');
   if (w.some(x => x.max >= 22 || x.code <= 1 && x.max >= 16)) { if (!heeft('zonnebril')) bij('Voor het weer', 'zonnebril', 'Zonnebril'); bij('Voor het weer', 'zonnecreme', 'Zonnecrème', r.bagage === 'hand' ? 'Handbagage in het vliegtuig: vaak hoogstens 100 ml' : ''); }
