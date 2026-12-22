@@ -9,6 +9,7 @@ import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { lijktOpStuk } from './inspo.js';
 import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, naarBeste, inBeste, acties as aStudio } from './studio.js';
 import { acties as aBeste } from './beste.js';
+import { kleurFoto, acties as aAdvies } from './advies-scherm.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
 import { toonPak, pakPlek, naarPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
 import { geefSticker, acties as aBoek } from './stickerboek.js';
@@ -312,8 +313,10 @@ const A = {
   dichtheid: async (d, b) => { const aan = !klein(); await put('settings', 'app', { ...(S.settings.app || {}), klein: aan }); b.setAttribute('aria-pressed', aan); b.innerHTML = ic(aan ? 'vakken2' : 'vakken3'); tril('tik'); rooster(); naarBegin(); },
   'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-checked', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-checked', aan); tril('vast'); },
-  ...aLooks, ...aVandaag, ...aBeste, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
+  ...aLooks, ...aVandaag, ...aBeste, ...aAdvies, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
+  'kl-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => kleurFoto(l[0])),
+  'naar-inzichten': async () => { if (blad.open) await dicht(true); st.deel = 'inzichten'; A.tab({ v: 'kast' }); scrollTo(0, 0); },
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
   fav: async d => { const aan = !S.items[d.id].favoriet; await wijzig(d.id, { favoriet: aan }); document.querySelectorAll(`.fav[data-id="${CSS.escape(d.id)}"]`).forEach(b => b.setAttribute('aria-pressed', aan)); const c = $('.cats', scherm); if (c) { const x = c.scrollLeft; c.innerHTML = catKnoppen(); beelden(c); c.scrollLeft = x; } if (st.cat === 'fav' && !aan) rooster(); },
   verberg: async d => { const v = !S.items[d.id].verborgen; await wijzig(d.id, { verborgen: v }); const y = scrollY; toon(); scrollTo(0, y); toonStuk(d.id); toast(v ? 'De stylist stelt dit niet meer voor' : 'De stylist mag dit weer voorstellen'); },

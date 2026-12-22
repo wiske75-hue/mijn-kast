@@ -140,7 +140,7 @@ export function kleurenVanInspo(bron) {
   return groepeer(px.length > b * h * .08 ? px : Array.from({ length: b * h }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]));
 }
 /* de kleur rond een punt; x en y als deel van de foto */
-export function kleurOp(bron, x, y) {
-  const r = Math.max(3, bron.width * .035), d = punten(bron, 14, 14, Math.max(0, Math.min(bron.width - 2 * r, x * bron.width - r)), Math.max(0, Math.min(bron.height - 2 * r, y * bron.height - r)), 2 * r, 2 * r);
+export function kleurOp(bron, x, y, deel = .035) {
+  const r = Math.max(3, bron.width * deel), d = punten(bron, 14, 14, Math.max(0, Math.min(bron.width - 2 * r, x * bron.width - r)), Math.max(0, Math.min(bron.height - 2 * r, y * bron.height - r)), 2 * r, 2 * r);
   return groepeer(Array.from({ length: 196 }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]))[0][0];
 }

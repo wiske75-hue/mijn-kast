@@ -16,6 +16,8 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
 - **Mijn stijl:** stijlen, doelen, kleurtype (lente, zomer, herfst, winter), vijf lievelingskleuren en kleuren die je liever niet draagt.
 - **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.
+- **Jouw kleuren:** een voorstel voor je kleurtype op basis van huid, haar, ogen en twee proefjes, met of zonder foto. De foto blijft op je toestel en wordt niet bewaard. De andere paletten blijven te kiezen.
+- **Wat ontbreekt er nog?** Gelegenheden en seizoenen waarvoor je nog niets hebt, en stukken die met veel uit je kast combineren, met de beste kleuren voor jou en alle andere erbij.
 - **Kast-Inzichten:** kleurbubbels, stijlbalans, beste investeringen en kandidaten voor Vinted of de Kringwinkel.
 - **Inspo-Match:** een foto van een outfit kiezen, plakken of (op Android) delen vanuit een andere app. De app zoekt zelf de stukken op de foto, je versleept een bolletje als er iets niet klopt, en je ziet welke van je eigen stukken het dichtst komen en wat er nog ontbreekt.
 - **Stylistregels:** verhoudingen, ton-sur-ton, kleurensandwich en "Shop je eigen kast" voor vergeten stukken.

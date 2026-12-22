@@ -320,7 +320,7 @@ dialog #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 :root{--duo:light-dark(#F7B6C4,#8A354E)}
 svg.i .v{fill:var(--duo)}svg.i .d{stroke-width:1.25}.knop.hoofd,.plus,.chip[aria-pressed=true],.rond[aria-pressed=true],.rond.ja{--duo:rgba(255,255,255,.32)}.knop.rood{--duo:var(--accz)}.pil [aria-current]{--duo:light-dark(#fff,#B24A68)}
 .chip svg.i{width:21px;height:21px;margin-left:-4px}.beeld>svg.kl{opacity:1;stroke-width:1;width:56%;height:56%}.beeld>svg.kl .d{stroke-width:.8}
-.soortbol{width:52px;height:52px;border-radius:8px;background:var(--kaart);display:grid;place-items:center;flex:none}.soortbol svg{width:36px;height:36px;stroke-width:1.2}.regel>.soortbol:not(.beeld){flex:none;padding:0}
+.soortbol{width:52px;height:52px;border-radius:8px;background:var(--kaart);display:grid;place-items:center;flex:none}.soortbol svg{width:36px;height:36px;stroke-width:1.2}.regel>span.soortbol:not(.beeld):not(.kleurbol){flex:none;padding:0}
 /* ---------- Mijn week ---------- */
 .weekrij{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 16px 6px 12px;margin-top:12px;border-radius:16px;text-align:left;color:var(--mut);font-size:.875rem;font-weight:550}.weekrij>span:nth-child(2){flex:1}.weekrij>svg{width:18px;height:18px}
 .weekbollen{display:flex}.weekbollen i,.week .regel>i{display:block;border-radius:50%;background:var(--zacht);box-shadow:inset 0 0 0 1.5px var(--lijn);flex:none}.weekbollen i{width:20px;height:20px;margin-left:-4px;border:2px solid var(--bg);box-shadow:none;background:var(--lijn)}.weekbollen i:first-child{margin-left:0}.weekbollen i.vol{box-shadow:0 0 0 1px light-dark(rgba(80,30,50,.18),rgba(255,255,255,.2))}
@@ -415,3 +415,8 @@ select option{background:var(--kaart);color:var(--ink)}
 .lijkt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 /* Beste outfits */
 .beste-outfits{align-items:start}.aantal{margin:0 0 12px}
+/* Jouw kleuren en wat er ontbreekt */
+.palet{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px 8px;font-size:.875rem}.palet li{display:grid;justify-items:center;gap:4px;text-align:center;overflow-wrap:anywhere}.palet i{width:48px;height:48px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(80,50,70,.2)}
+.kenmerk{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 6px;border-radius:99px;background:var(--kaart);box-shadow:inset 0 0 0 1px var(--lijn);font-weight:650;font-size:.875rem}.kenmerk i{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(80,50,70,.2)}.kenmerk[aria-pressed=true]{background:var(--lila);box-shadow:inset 0 0 0 2px var(--ink)}
+.kleurfoto{display:block;width:100%;max-height:60dvh;object-fit:contain;border-radius:20px;cursor:crosshair;touch-action:manipulation}
+.gatkop{display:flex;align-items:center;gap:16px}.gatkop .soortbol{width:72px;height:72px;border-radius:16px}.gatbij{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}.gatbij .beeld{border-radius:12px;box-shadow:none}

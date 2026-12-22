@@ -1,6 +1,6 @@
 /* node --test tests/ */
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { stelVoor, sleutelstukken, leesVraag, paarGewichten, SOORTEN, STIJLEN, KLEUR, CATS } from '../stylist.js';
+import { stelVoor, leesVraag, paarGewichten, SOORTEN, STIJLEN, KLEUR, CATS } from '../stylist.js';
 import { maakZip, leesZip } from '../backup.js';
 let n = 0; const st = (soort, kleur, x = {}) => ({ id: 'i' + n++, naam: soort + ' ' + kleur, soort, categorie: SOORTEN[soort].cat, kleuren: [kleur], seizoenen: SOORTEN[soort].s, gelegenheden: SOORTEN[soort].g, was: 'schoon', patroon: 'effen', ...x });
 const kast = [st('hemd', 'wit'), st('trui', 'ecru'), st('coltrui', 'zwart'), st('blouse', 'bordeaux'), st('t-shirt', 'wit'), st('jeans', 'denim'), st('geklede broek', 'zwart'), st('midirok', 'camel'), st('wijde broek', 'marine'), st('gebreid kleedje', 'grijs'), st('blazer', 'marine'), st('wollen mantel', 'camel'), st('bottines', 'zwart'), st('loafers', 'bruin'), st('sneakers', 'wit'), st('pumps', 'zwart'), st('handtas', 'bruin'), st('sporttop', 'zwart'), st('sportbroek', 'zwart'), st('sportschoenen', 'wit')];
@@ -11,7 +11,6 @@ test('drie verschillende volledige outfits', () => { const r = stelVoor(kast, o)
 test('sport, geen hakken en wasmand', () => { assert.ok(stelVoor(kast, { ...o, gelegenheid: 'sport' }).outfits.every(x => van(x).filter(i => i.categorie !== 'tas').every(i => /sport/.test(i.soort)))); assert.ok(stelVoor(kast, { ...o, geenHakken: true }, 9).outfits.every(x => !van(x).some(i => i.soort === 'pumps'))); const w = kast.map(i => i.soort === 'jeans' ? { ...i, was: 'wasmand' } : i); assert.ok(stelVoor(w, { ...o, gelegenheid: null }, 9).outfits.every(x => !van(x).some(i => i.soort === 'jeans'))); });
 test('style dit item bevat altijd dat item', () => { for (const i of kast.filter(i => !/sport/.test(i.soort))) { const r = stelVoor(kast, { ...o, gelegenheid: null, metId: i.id }); assert.ok(r.outfits.length, i.naam); assert.ok(r.outfits.every(x => x.itemIds.includes(i.id)), i.naam); } });
 test('lege kast zegt wat ontbreekt', () => assert.deepEqual(stelVoor([], o).mist, ['een bovenstuk', 'een broek of rok']));
-test('sleutelstukken', () => { const r = sleutelstukken(kast, o); assert.ok(r.length && r.every(x => x.aantal > 0)); });
 test('vraag in gewone woorden', () => { const r = leesVraag('Iets chics voor een etentje, geen hakken maar wel rood'); assert.equal(r.gelegenheid, 'feestelijk'); assert.ok(r.nietSoorten.includes('pumps')); assert.deepEqual(r.kleuren, ['rood']); });
 test('meningen wegen door', () => { const p = paarGewichten([{ itemIds: ['a', 'b'], goed: false }]); assert.equal(p['a|b'], -1); });
 test('zip heen en terug, beschadiging valt op', async () => { const u = new Uint8Array([1, 2, 3, 250]), z = maakZip([['é/a.bin', u], ['leeg', new Uint8Array()]]); const r = await leesZip(z); assert.deepEqual(r.get('é/a.bin'), u); const k = new Uint8Array(await z.arrayBuffer()); k[30 + 8] ^= 1; await assert.rejects(leesZip(new Blob([k]))); await assert.rejects(leesZip(new Blob(['nee'])), /geldig/); });

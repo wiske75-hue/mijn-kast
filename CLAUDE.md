@@ -75,6 +75,14 @@ Niet overgenomen: merkkleuren, lettertypes, hoofdletters en rechte hoeken. Dat z
 - **Los van vandaag:** weer, was en laatst gedragen tellen niet mee. Wat in de was zit, staat erbij.
 - **De lijst springt niet:** ze wordt pas herrekend als je kast, stijl of keuze verandert, niet na een hartje.
 
+## Jouw kleuren en wat er ontbreekt
+
+`kleuradvies.js` en `gaten.js` rekenen, `advies-scherm.js` toont. Beide staan in Kast-Inzichten.
+- **Een voorstel, geen oordeel:** de ondertoon komt uit de proefjes, nooit uit de foto, want licht vervormt kleuren. Wat de foto invult, kijkt de gebruiker na.
+- **De foto wordt nooit bewaard** en verlaat het toestel niet.
+- **Alle kleuren blijven te kiezen.** Wat het best past staat eerst, de rest onder "Andere kleuren".
+- **Een gat is bewezen:** enkel als er voor die gelegenheid en dat seizoen echt niets is. Stukken zonder seizoen of gelegenheid tellen overal mee, en dat zeggen we.
+
 ## Gewone taal (taste-skill)
 
 Bron: https://github.com/Leonxlnx/taste-skill (MIT), enkel de delen taste-copywriting, workspace, operations en character. De rest gaat over reclamewebsites.

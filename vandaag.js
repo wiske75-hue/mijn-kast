@@ -1,6 +1,7 @@
 /* Vandaag: weer, weekplanning, outfit van de dag en de stylist */
 import { S, put } from './store.js';
-import { stelVoor, vergeten, REGELS, seizoenVan, leesVraag, sleutelstukken, CATS, STIJLEN, DOELEN, KLEURTYPES, KLEUREN, KLEUR, GELEGENHEDEN } from './stylist.js';
+import { stelVoor, vergeten, REGELS, seizoenVan, leesVraag, CATS, STIJLEN, DOELEN, KLEURTYPES, KLEUREN, KLEUR, GELEGENHEDEN } from './stylist.js';
+import { gatenNu, gatRij } from './advies-scherm.js';
 import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } from './weer.js';
 import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
 import { profiel, weerOp, stylistOpties, lookVan, lookNaam, voorstelKaart, pasOutfit } from './looks.js';
@@ -85,7 +86,7 @@ function stylist() {
   const o = stylistOpties(V.dag, extra); let r = stelVoor(items(), o, 3);
   if (!r.outfits.length && V.gezien.length) { V.gezien = []; r = stelVoor(items(), { ...o, vermijd: [] }, 3); }
   V.best = r.outfits[0] && r.outfits[0].itemIds; V.laatst = r.outfits.map(x => [...x.itemIds].sort().join());
-  const mis = p.stijlen.length && !p.doelen.includes('minder') && items().length >= 8 ? sleutelstukken(items(), o) : [];
+  const mis = p.stijlen.length && !p.doelen.includes('minder') && items().length >= 8 ? gatenNu() : null, tips = mis ? [...mis.basis, ...mis.sterker].slice(0, 3) : [];
   return [`<div class="groep">${r.outfits.length > 1 ? `<button class="la swipeknop" data-act="stapel" data-dag="${V.dag}"><span>${ic('stapel')}</span><span><b>Swipe je outfit</b><small>Vijf kaarten, daarna je twee beste</small></span>${ic('rechts')}</button>` : ''}${la('stylist', 'dobbel', 'Vraag je stylist', r.outfits.length ? 'Drie ideeën, of vertel me wat je zoekt' : 'Vertel me wat je zoekt', !r.outfits.length)}
     ${p.stijlen.length ? '' : '<div class="balk"><span>Vertel me welke stijl je zoekt, dan stem ik mijn voorstellen daarop af.</span><button class="knop" data-act="stijl">Stijl kiezen</button></div>'}
     <form id="vraagform" class="zoek"><label><input id="svraag" name="svraag" maxlength="140" autocomplete="off" enterkeyhint="search" aria-label="Wat zoek je?" placeholder="Bv. etentje, stoer, geen hakken…" value="${h(V.tekst)}"></label><button class="rond" aria-label="Vraag de stylist">${ic('zoek')}</button></form>
@@ -95,7 +96,7 @@ function stylist() {
     ${r.outfits.length ? `${r.soepel ? `<p class="mut klein begrepen">Er is te weinig aangeduid voor ${r.soepel === 1 && o.gelegenheid ? `“${h(o.gelegenheid)}”` : 'dit seizoen'}, dus ik keek ook naar andere stukken.</p>` : ''}<div class="voorstellen">${r.outfits.map((x, n) => voorstelKaart(x, V.dag, n)).join('')}</div><button class="knop breed" data-act="anders">${ic('dobbel')}Andere ideeën</button>`
       : `<div class="leeg"><h3>Nog geen outfit</h3><p class="mut">${r.mist && r.mist.length ? `Ik mis nog ${h(r.mist.join(' en '))} dat past en schoon is.` : 'Ik vind niets dat bij je vraag past. Probeer minder voorwaarden.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></div>`}<button class="knop" data-act="stijl">Mijn stijl aanpassen</button></div></details>
     ${shopKast()}
-    ${mis.length ? `${la('sterker', 'ster', 'Dit maakt je kast sterker', 'Stukken die veel nieuwe outfits geven')}<div class="lijst">${mis.map(m => `<div class="regel"><span class="soortbol">${ic(m.soort, KLEUR[m.kleur].hex)}</span><span><b>${h(hoofd(m.soort))} in ${m.kleur}</b><small>${h(STIJLEN[m.stijl].naam)} · past bij ${m.aantal} ${m.aantal === 1 ? 'stuk' : 'stukken'} die je al hebt</small></span></div>`).join('')}</div></div></details>` : ''}</div>`, r.outfits[0]];
+    ${tips.length ? `${la('sterker', 'ster', 'Wat ontbreekt er nog?', 'Stukken die je kast sterker maken')}<div class="lijst">${tips.map(gatRij).join('')}</div><button class="knop" data-act="naar-inzichten">Alles bekijken in Kast-Inzichten</button></div></details>` : ''}</div>`, r.outfits[0]];
 }
 /* onthouden welke lade je zelf opende of sloot */
 scherm.addEventListener('click', e => { const d = e.target.closest('summary') && e.target.closest('[data-la]'); if (d) V.la[d.dataset.la] = !d.open; });
@@ -140,8 +141,8 @@ export function toonStijl() {
   open('Mijn stijl', `${g('Welke stijl zoek je?', 'Kies er één tot drie.', Object.entries(STIJLEN).map(([k, s]) => chipje('p-chip', 'stijlen', k, s.naam, p.stijlen.includes(k))).join(''))}
     ${p.stijlen.length ? `<p class="mut klein">${p.stijlen.map(s => `<b>${h(STIJLEN[s].naam)}:</b> ${h(STIJLEN[s].uitleg.toLowerCase())}`).join('<br>')}</p>` : ''}
     ${g('Wat wil je bereiken?', '', Object.entries(DOELEN).map(([k, t]) => chipje('p-chip', 'doelen', k, t, p.doelen.includes(k))).join(''))}
-    ${g('Mijn kleurtype', 'Kleuren die bij je type passen, krijgen voorrang dicht bij je gezicht. Weet je het niet? Laat het dan leeg.', Object.entries(KLEURTYPES).map(([k, t]) => chipje('p-chip', 'kleurtype', k, t.naam, p.kleurtype === k)).join(''))}
-    ${p.kleurtype ? `<div class="type"><b>${KLEURTYPES[p.kleurtype].uitleg}</b><div class="stalen">${KLEURTYPES[p.kleurtype].ja.map(k => `<span title="${k}" style="background:${KLEUR[k].hex}"></span>`).join('')}</div></div>` : ''}
+    ${g('Mijn kleurtype', 'Kleuren die bij je type passen, krijgen voorrang dicht bij je gezicht. Alle andere kleuren blijven mogelijk.', Object.entries(KLEURTYPES).map(([k, t]) => chipje('p-chip', 'kleurtype', k, t.naam, p.kleurtype === k)).join(''))}
+    ${p.kleurtype ? `<div class="type"><b>${KLEURTYPES[p.kleurtype].uitleg}</b><div class="stalen">${KLEURTYPES[p.kleurtype].ja.map(k => `<span title="${k}" style="background:${KLEUR[k].hex}"></span>`).join('')}</div></div>` : ''}<button class="knop" data-act="kl-open">Mijn kleuren zoeken</button>
     ${g('Mijn lievelingskleuren', `Kies er tot vijf (${p.graag.length}/5).`, KLEUREN.map(k => chipje('p-chip', 'graag', k.naam, hoofd(k.naam), p.graag.includes(k.naam), bol(k))).join(''))}
     ${g('Liever niet', '', KLEUREN.map(k => chipje('p-chip', 'liefstNiet', k.naam, hoofd(k.naam), p.liefstNiet.includes(k.naam), bol(k))).join(''))}
     ${g('Schoenen', '', chipje('p-chip', 'geenHakken', '1', 'Geen hakken voorstellen', p.geenHakken))}<div class="onder"><button class="knop hoofd breed" data-act="dicht">Klaar</button></div>`);

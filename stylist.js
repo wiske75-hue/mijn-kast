@@ -167,7 +167,7 @@ export const DOELEN = {
   variatie: 'Meer variëren met wat ik heb',
   minder: 'Minder kopen, meer dragen',
 };
-export const LEEG_PROFIEL = { stijlen: [], doelen: [], graag: [], liefstNiet: [], geenHakken: false, kleurtype: '' };
+export const LEEG_PROFIEL = { stijlen: [], doelen: [], graag: [], liefstNiet: [], geenHakken: false, kleurtype: '', kenmerken: {}, nietNodig: [] };
 export const MATERIALEN = ['katoen', 'linnen', 'wol', 'leder', 'suède', 'denim', 'synthetisch'];
 /* Kleurtypes uit de seizoensanalyse: kleuren die je gezicht doen oplichten, en kleuren die minder flatteren */
 export const KLEURTYPES = {
@@ -177,7 +177,7 @@ export const KLEURTYPES = {
   winter: { naam: 'Winter', uitleg: 'Koel, helder en contrastrijk', ja: ['zwart', 'wit', 'marine', 'blauw', 'rood', 'fuchsia', 'paars', 'antraciet', 'bordeaux'], nee: ['oker', 'beige', 'camel'] },
 };
 /* wat er bij je gezicht zit, telt voor het kleurtype */
-const bijGezicht = i => ['bovenstuk', 'kleedje', 'jas'].includes(i.categorie) || ['sjaal', 'foulard'].includes(i.soort);
+export const bijGezicht = i => ['bovenstuk', 'kleedje', 'jas'].includes(i.categorie) || ['sjaal', 'foulard'].includes(i.soort);
 
 export function seizoenVan(datum = new Date()) {
   const m = datum.getMonth();
@@ -238,6 +238,10 @@ function kleurScore(items, durf) {
   }
   return { s: durf ? .5 : .1 };
 }
+
+/* gaan twee kleuren goed samen? Eén keer rekenen per paar. */
+const PAREN = new Map();
+export function kleurenPassen(a, b) { const k = a < b ? a + '|' + b : b + '|' + a; if (!PAREN.has(k)) PAREN.set(k, kleurScore([{ kleuren: [a] }, { kleuren: [b] }], false).s >= .7); return PAREN.get(k); }
 
 function stijlScore(items, stijl) {
   const d = STIJLEN[stijl];
@@ -536,22 +540,6 @@ export function besteOutfits(kast, opties = {}, gelegenheden = ['werk', 'casual'
     }
   }
   return { outfits: uit, mist: [...mist] };
-}
-
-/* ---------- Wat ontbreekt er nog in je kast? ---------- */
-export function sleutelstukken(kast, opties = {}, max = 3) {
-  const ctx = maakContext(opties), gezien = new Set(), uit = [];
-  for (const st of ctx.stijlen) for (const [soort, kleur] of STIJLEN[st].kern) {
-    const k = soort + kleur; if (gezien.has(k) || ctx.profiel.liefstNiet.includes(kleur)) continue; gezien.add(k);
-    const fam = KLEUR[kleur];
-    if (kast.some(i => !i.gearchiveerd && i.soort === soort && (kleur === 'meerkleurig' || (i.kleuren || []).some(x => x === kleur || KLEUR[x] && KLEUR[x].neutraal && fam.neutraal && KLEUR[x].temp === fam.temp)))) continue;
-    const info = SOORTEN[soort], nieuw = { id: '~nieuw', naam: soort, soort, categorie: info.cat, kleuren: [kleur], seizoenen: info.s, gelegenheden: info.g };
-    const partners = kast.filter(i => !i.gearchiveerd && !i.verborgen && soortInfo(i).f > .5 && i.categorie !== info.cat && i.categorie !== 'accessoire'
-      && !(info.cat === 'kleedje' && ['bovenstuk', 'onderstuk'].includes(i.categorie) && !soortInfo(i).laag) && !(i.categorie === 'kleedje' && ['bovenstuk', 'onderstuk'].includes(info.cat) && !info.laag)
-      && (i.seizoenen || SEIZOENEN).some(s => info.s.includes(s)) && Math.abs(soortInfo(i).f - info.f) < 1.9 && kleurScore([nieuw, i], false).s >= .7);
-    uit.push({ soort, kleur, stijl: st, aantal: partners.length });
-  }
-  return uit.filter(x => x.aantal > 0).sort((a, b) => b.aantal - a.aantal).slice(0, max);
 }
 
 /* ---------- Shop je eigen kast: stukken die al lang liggen te wachten ---------- */
