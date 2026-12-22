@@ -4,6 +4,7 @@ import { stelVoor, REGELS, seizoenVan, paarGewichten, LEEG_PROFIEL, soortInfo } 
 import { $, h, hoofd, ic, nieuwId, vandaag, dagNr, laatst, items, beeld, toast, veilig, open, dicht, blad, app, datum } from './hulp.js';
 import { pop } from './minijij.js';
 import { vier, tril } from './plezier.js';
+import { geefSticker } from './stickerboek.js';
 
 export const profiel = () => ({ ...LEEG_PROFIEL, ...(S.settings.profiel || {}) });
 export const weerOp = dag => { const w = (S.settings.weer || {}).data; return w && w.dagen && w.dagen[dag] || null; };
@@ -60,12 +61,15 @@ export function toonLook(id) {
 }
 
 /* ---------- Outfits op een dag ---------- */
-export async function hang(dag, ids, lookId, gedragen) {
+/* het weer van die dag erbij, zolang we het nog weten */
+export function metWeer(dag, d) { const w = weerOp(dag); if (w && !d.weer && d.outfits.some(o => o.gedragen)) d.weer = { max: w.max, min: w.min, code: w.code, regen: w.regen, mm: w.mm, vlagen: w.vlagen }; return d; }
+/* via = hoe je erbij kwam (verras, inspo): daar hangt een sticker aan vast */
+export async function hang(dag, ids, lookId, gedragen, via) {
   const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }), o = d.outfits.find(o => sleutel(o.itemIds) === sleutel(ids));
-  if (o) o.gedragen = o.gedragen || gedragen; else d.outfits.push({ id: nieuwId(), lookId: lookId || (lookVan(ids) || {}).id || null, itemIds: ids, gedragen });
-  await put('dagen', dag, d);
+  if (o) { o.gedragen = o.gedragen || gedragen; if (via) o.via = via; } else d.outfits.push({ id: nieuwId(), lookId: lookId || (lookVan(ids) || {}).id || null, itemIds: ids, gedragen, ...(via ? { via } : {}) });
+  await put('dagen', dag, metWeer(dag, d));
 }
-async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }); d.outfits = fn(d.outfits); await put('dagen', dag, d); app.toon(); }
+async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }); d.outfits = fn(d.outfits); await put('dagen', dag, metWeer(dag, d)); app.toon(); }
 
 /* ---------- Kaart met een voorstel ---------- */
 export function voorstelKaart(o, dag, n) {
@@ -85,9 +89,9 @@ export const acties = {
   look: d => toonLook(d.id), style: d => styleDit(d.id, +d.zaad || 0),
   hart: async (d, b) => { const aan = await wisselLook(ids(d)); if (b.isConnected) { b.setAttribute('aria-pressed', aan); b.setAttribute('aria-label', aan ? 'Look verwijderen' : 'Als look bewaren'); } },
   'look-weg': async d => { await dicht(true); if (lookVan(ids(d))) await wisselLook(ids(d)); },
-  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v); if (blad.open) await dicht(true); app.toon(); if (app.tab() === 'vandaag') scrollTo(0, 0); vier(dag); if (v) return toast(`Ingepland op ${datum(dag)}`); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
+  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v, d.via); if (blad.open) await dicht(true); app.toon(); if (app.tab() === 'vandaag') scrollTo(0, 0); vier(dag); if (v) return toast(`Ingepland op ${datum(dag)}`); geefSticker(d.via); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
   niks: async d => { await put('meningen', 'look-' + sleutel(ids(d)).slice(0, 200), { itemIds: ids(d), goed: false }); if (blad.open) await dicht(true); app.toon(); toast('Begrepen, dat stel ik minder voor'); },
-  'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) vier(d.dag), toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
+  'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) vier(d.dag), geefSticker(), toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
   'o-weg': async d => { const oud = S.dagen[d.dag]; await wijzigDag(d.dag, l => l.filter(o => o.id !== d.id)); toast('Outfit verwijderd', 'Ongedaan maken', veilig(async () => { await put('dagen', d.dag, oud); app.toon(); })); },
   'o-was': async d => {
     const o = S.dagen[d.dag].outfits.find(o => o.id === d.id), l = o.itemIds.map(x => S.items[x]).filter(i => i && i.was !== 'wasmand' && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie) && !soortInfo(i).laag);

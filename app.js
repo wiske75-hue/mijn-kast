@@ -9,9 +9,11 @@ import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, acties as aStudio } from './studio.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
 import { toonPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
+import { geefSticker, acties as aBoek } from './stickerboek.js';
+import { acties as aStapel } from './stapel.js';
 import { tafereel, tril, kanTrillen } from './plezier.js';
 import { inzichten, zetBalk, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
-import { wisselLook, acties as aLooks } from './looks.js';
+import { wisselLook, metWeer, acties as aLooks } from './looks.js';
 import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, openVanuit, isBewaard } from './hulp.js';
 
 /* ---------- Schermen ---------- */
@@ -89,7 +91,7 @@ async function draag(id) {
   const k = vandaag(), d = structuredClone(S.dagen[k] || { id: k, outfits: [] }), aan = d.outfits.some(o => o.gedragen && o.itemIds.includes(id));
   if (aan) d.outfits = d.outfits.map(o => o.gedragen ? { ...o, itemIds: o.itemIds.filter(x => x !== id) } : o).filter(o => o.itemIds.length);
   else { let o = d.outfits.find(o => o.id === 'los'); if (!o) d.outfits.push(o = { id: 'los', lookId: null, itemIds: [], gedragen: true }); o.itemIds.push(id); }
-  await put('dagen', k, d); toon(); toonStuk(id); toast(aan ? 'Niet meer geteld voor vandaag' : `Genoteerd: ${keer(S.items[id])}× gedragen`);
+  await put('dagen', k, metWeer(k, d)); toon(); toonStuk(id); if (!aan) geefSticker(); toast(aan ? 'Niet meer geteld voor vandaag' : `Genoteerd: ${keer(S.items[id])}× gedragen`);
 }
 
 /* ---------- Formulier ---------- */
@@ -111,8 +113,8 @@ function formulier(it, bestand) {
 function tekenForm() {
   const el = $('#form'); if (!el || !F) return; const i = F.i;
   el.innerHTML = `<div id="fotovak" class="veld"></div>
-    ${groep('Wat is het?', Object.entries(CATS).map(([k, t]) => chip('categorie', k, t, i.categorie === k)).join(''))}
-    ${i.categorie ? groep('Soort', soortenVan(i.categorie).map(s => chip('soort', s, hoofd(s), i.soort === s)).join('')) : ''}
+    ${groep('Wat is het?', Object.entries(CATS).map(([k, t]) => chip('categorie', k, t, i.categorie === k, ic(k))).join(''))}
+    ${i.categorie ? groep('Soort', soortenVan(i.categorie).map(s => chip('soort', s, hoofd(s), i.soort === s, ic(s))).join('')) : ''}
     ${groep('Kleur <span class="mut klein">(eerst de hoofdkleur)</span>', KLEUREN.map(k => chip('kleuren', k.naam, hoofd(k.naam), i.kleuren.includes(k.naam), naamKleur(k.naam))).join(''))}
     <label class="veld"><span>Naam</span><input name="naam" maxlength="80" autocomplete="off" value="${h(i.naam)}" placeholder="${h(autoNaam(i) || 'Bv. linnen hemd')}"></label>
     <div class="twee"><label class="veld"><span>Merk</span><input name="merk" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="49,95"></label></div>
@@ -274,7 +276,7 @@ const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 let binnenT; const binnen = () => { scherm.classList.add('binnen'); clearTimeout(binnenT); binnenT = setTimeout(() => scherm.classList.remove('binnen'), 380); };
 const A = {
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-pressed', aan); tril('vast'); },
-  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak,
+  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
   fav: async d => { const aan = !S.items[d.id].favoriet; await wijzig(d.id, { favoriet: aan }); document.querySelectorAll(`.fav[data-id="${CSS.escape(d.id)}"]`).forEach(b => b.setAttribute('aria-pressed', aan)); const c = $('.cats', scherm); if (c) { const x = c.scrollLeft; c.innerHTML = catKnoppen(); beelden(c); c.scrollLeft = x; } if (st.cat === 'fav' && !aan) rooster(); },

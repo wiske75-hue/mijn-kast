@@ -5,6 +5,7 @@ import { jaren, jaarOverzicht, voortgang } from './jaar.js';
 import { $, h, hoofd, ic, nieuwId, items, beeld, fotoUrl, toast, veilig, open, dicht, blad, app, vandaag, dagNr, datum, chipje } from './hulp.js';
 import { lookKaart } from './looks.js';
 import { tafereel } from './plezier.js';
+import { boekKnop } from './stickerboek.js';
 import { pop, mij } from './minijij.js';
 
 const lijst = k => Object.values(S[k]), nieuwste = l => l.sort((a, b) => b.id.localeCompare(a.id)), meerv = (n, e, m) => `${n} ${n === 1 ? e : m}`;
@@ -29,7 +30,7 @@ export function toonProfiel() {
   const v = stand(), naam = mij().naam;
   open(naam || 'Mijn profiel', `<div class="paskamer los">${pop(nuAan(), {})}</div><section class="veld"><h3>${v.volgende ? `Je profiel is ${pct(v.deel)} klaar` : 'Je profiel is helemaal klaar!'}</h3>${balkje(v)}
     <div class="lijst stappen">${v.stappen.map(s => s.klaar ? `<div class="regel klaar"><i>${ic('vink')}</i><span>${h(s.tekst)}</span></div>` : `<button class="regel" data-act="${s.act}"><i></i><span><b>${h(s.tekst)}</b></span>${ic('rechts')}</button>`).join('')}</div></section>
-    <button class="knop hoofd" data-act="jaar">${ic('ster')}Jouw jaar in kleren</button><div class="rij"><button class="knop" data-act="mini-jij">Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button></div>`);
+    <button class="knop hoofd" data-act="jaar">${ic('ster')}Jouw jaar in kleren</button>${boekKnop()}<div class="rij"><button class="knop" data-act="mini-jij">Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button></div>`);
 }
 
 /* ---------- Looks, selfies en lookbooks (delen van de Kast) ---------- */

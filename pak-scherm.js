@@ -6,7 +6,8 @@ import { reisDagen, momentenVoor, volgorde, weerVan, vulReis, paklijst, staatErA
 import { $, h, hoofd, ic, nieuwId, scherm, items, beeld, beelden, toast, veilig, open, dicht, blad, app, vandaag } from './hulp.js';
 import { stylistOpties, profiel, hang, lookKaart } from './looks.js';
 import { pop } from './minijij.js';
-import { tafereel, tril } from './plezier.js';
+import { tafereel, tril, vier } from './plezier.js';
+import { geefSticker } from './stickerboek.js';
 
 const P = { deel: 'reis', reis: null, blad: 'outfits', caps: null, haalt: '', fout: '' };
 const fmt = (k, o) => new Intl.DateTimeFormat('nl-BE', { timeZone: 'UTC', ...o }).format(dagNr(k) * 864e5), kort = k => fmt(k, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -182,7 +183,7 @@ export const acties = {
   'moment-kies': async d => { await pas(P.reis, r => ({ momenten: r.momenten.map(m => m.id === d.id ? { ...m, itemIds: metStuk(m.itemIds, d.kies, d.oud) } : m) })); opnieuwOpen(d.id); },
   'moment-looks': d => open('Kies een outfit', `<div class="rooster kieslooks">${Object.values(S.looks).sort((a, b) => b.id.localeCompare(a.id)).map(l => lookKaart(l).replace('data-act="look"', `data-act="moment-look" data-moment="${h(d.id)}"`)).join('')}</div>`),
   'moment-look': async d => { const ids = S.looks[d.id].stukken.map(s => s.itemId).filter(x => S.items[x]); await pas(P.reis, r => ({ momenten: r.momenten.map(m => m.id === d.moment ? { ...m, itemIds: ids } : m) })); opnieuwOpen(d.moment); },
-  pak: async (d, b) => { const aan = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', aan); await pas(P.reis, r => ({ gepakt: { ...(r.gepakt || {}), [d.k]: aan } })); const v = voortgang(nu()); houdPlek(toonPak); const n = scherm.querySelector(`[data-k="${CSS.escape(d.k)}"]`); if (n) n.focus({ preventScroll: true }); if (aan) tril(v.deel === 1 ? 'roffel' : 'tik'); if (aan && v.deel === 1) toast('Alles zit erin. Goede reis!', null, null, 4000); },
+  pak: async (d, b) => { const aan = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', aan); await pas(P.reis, r => ({ gepakt: { ...(r.gepakt || {}), [d.k]: aan } })); const v = voortgang(nu()); houdPlek(toonPak); const n = scherm.querySelector(`[data-k="${CSS.escape(d.k)}"]`); if (n) n.focus({ preventScroll: true }); if (aan) tril(v.deel === 1 ? 'roffel' : 'tik'); if (aan && v.deel === 1) geefSticker('koffer'); if (aan && v.deel === 1) toast('Alles zit erin. Goede reis!', null, null, 4000); },
   'pak-weg': async d => { const [s, id] = [d.k.slice(0, 1), d.k.slice(2)], oud = nu(); await pas(P.reis, r => s === 'e' ? { eigen: r.eigen.filter(e => e.id !== id) } : s === 'i' ? { extra: (r.extra || []).filter(x => x !== id) } : { weg: [...(r.weg || []), d.k] }); houdPlek(toonPak); toast('Van je lijst gehaald', 'Ongedaan maken', veilig(async () => { await pas(oud.id, () => ({ eigen: oud.eigen, extra: oud.extra, weg: oud.weg })); houdPlek(toonPak); })); },
   'pak-terug': async () => { await pas(P.reis, () => ({ weg: [] })); houdPlek(toonPak); }, 'pak-kleren': () => kiezer('Extra stuk meenemen', null, mee(nu()), 'pak-extra', ''),
   'pak-extra': async d => { if (mee(nu()).has(d.kies)) return toast('Dat gaat al mee'); await pas(P.reis, r => ({ extra: [...(r.extra || []), d.kies] })); await dicht(true); houdPlek(toonPak); toast(`${S.items[d.kies].naam} gaat mee`); },
@@ -194,7 +195,7 @@ export const acties = {
   'caps-draag': async d => {
     const o = caps().outfits[+d.n], ids = o.ids.filter(id => S.items[id]), k = ids.slice().sort().join();
     if (o.dag) { const dag = S.dagen[o.dag]; if (dag) await put('dagen', o.dag, { ...dag, outfits: dag.outfits.filter(x => [...x.itemIds].sort().join() !== k) }); await pasC(P.caps, c => ({ outfits: c.outfits.map((x, i) => i === +d.n ? { ...x, dag: null } : x) })); app.toon(); return; }
-    if (ids.length < 3) return toast('Een stuk van deze outfit hangt niet meer in je kast. Wissel het eerst.'); const y = scrollY; await hang(vandaag(), ids, null, true); await pasC(P.caps, c => ({ outfits: c.outfits.map((x, i) => i === +d.n ? { ...x, dag: vandaag() } : x) })); app.toon(); scrollTo(0, y); toast(caps().outfits.every(x => x.dag) ? 'Tien op tien, wat een prestatie!' : 'Genoteerd bij Vandaag', null, null, 3500);
+    if (ids.length < 3) return toast('Een stuk van deze outfit hangt niet meer in je kast. Wissel het eerst.'); const y = scrollY; await hang(vandaag(), ids, null, true); await pasC(P.caps, c => ({ outfits: c.outfits.map((x, i) => i === +d.n ? { ...x, dag: vandaag() } : x) })); app.toon(); scrollTo(0, y); vier(); geefSticker('tien'); toast(caps().outfits.every(x => x.dag) ? 'Tien op tien, wat een prestatie!' : 'Genoteerd bij Vandaag', null, null, 3500);
   },
   'caps-weg': async () => { const c = caps(); await del('capsules', c.id); P.caps = null; toonPak(); toast('Challenge verwijderd', 'Ongedaan maken', veilig(async () => { await put('capsules', c.id, c); P.caps = c.id; toonPak(); })); },
 };

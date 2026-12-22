@@ -1,5 +1,7 @@
 /* Gedeelde bouwstenen: iconen, meldingen, vensters, foto's en rekenwerk per kledingstuk. */
 import { S, foto } from './store.js';
+import { ic, isKledij } from './iconen.js';
+import { KLEUR } from './stylist.js';
 export { foto };
 
 const $ = (s, r = document) => r.querySelector(s), blad = $('#blad'), scherm = $('#scherm');
@@ -9,25 +11,7 @@ export const hoofd = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 export const nieuwId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const LANG = 60;
 
-/* ---------- Iconen ---------- */
-export const P = {
-  staaf: '<path d="M5 20v-6M12 20V5M19 20v-9"/>',
-  oog: '<path d="M3 12c2.200-4 5.200-6 9-6s6.800 2 9 6c-2.200 4-5.200 6-9 6s-6.800-2-9-6z"/><circle cx="12" cy="12" r="2.800"/>', oogdicht: '<path d="M3 10c2.200 3.600 5.200 5.400 9 5.400s6.800-1.800 9-5.400M5.500 13 4 15.500M12 15.500v3M18.500 13l1.500 2.500"/>', boek: '<path d="M12 6.500C10 5 7.500 4.500 4 4.800v13.400c3.500-.3 6 .2 8 1.700 2-1.500 4.500-2 8-1.700V4.800c-3.500-.3-6 .2-8 1.700zM12 6.500v13.400"/>', ster: '<path d="m12 3.800 2.400 5.200 5.600.7-4.100 3.900 1.100 5.600-5-2.800-5 2.800 1.100-5.600L4 9.700l5.600-.7z"/>', alles: '<rect x="4" y="4" width="7" height="7" rx="2.500"/><rect x="13" y="4" width="7" height="7" rx="2.500"/><rect x="4" y="13" width="7" height="7" rx="2.500"/><rect x="13" y="13" width="7" height="7" rx="2.500"/>', doos: '<path d="M4 8.500h16V17a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 17zM3.500 4.500h17v4h-17zM10 12h4"/>',
-  vandaag: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
-  kast: '<path d="M12 8.5V8a2.2 2.2 0 1 0-2.2-2.2M12 8.5 3.4 15a1.6 1.6 0 0 0 1 2.9h15.2a1.6 1.6 0 0 0 1-2.9z"/>',
-  outfits: '<rect x="3.5" y="3.5" width="9" height="11" rx="3"/><rect x="14.5" y="6" width="6" height="7" rx="2.4"/><rect x="8.5" y="16.5" width="10" height="4.5" rx="2.2"/>',
-  inpakken: '<rect x="4" y="7.5" width="16" height="12.5" rx="4"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M9 12v4M15 12v4"/>',
-  slot: '<rect x="5" y="10.500" width="14" height="9.500" rx="3.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', slotopen: '<rect x="5" y="10.500" width="14" height="9.500" rx="3.500"/><path d="M8 10.500V8a4 4 0 0 1 7.700-1.500"/>', hart: '<path d="M12 20s-7.500-4.600-7.500-10.200A4.200 4.200 0 0 1 12 7.200a4.200 4.200 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/>', dobbel: '<path d="M4 8h3.500c4 0 5 8 9 8H20M4 16h3.500c1.500 0 2.600-1.100 3.500-2.600M14 9.600c.8-1 1.700-1.600 2.500-1.600H20M17.500 5.500 20 8l-2.500 2.500M17.500 13.500 20 16l-2.500 2.500"/>', links: '<path d="m14 6-6 6 6 6"/>', rechts: '<path d="m10 6 6 6-6 6"/>', zon: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.400"/>', wolk: '<path d="M7.500 18a4 4 0 0 1-.4-8 5.200 5.200 0 0 1 10-.6A4.300 4.300 0 0 1 16.500 18z"/>', regen: '<path d="M7.500 14.500a3.800 3.800 0 0 1-.4-7.500 5.200 5.200 0 0 1 10-.6 4.100 4.100 0 0 1-.6 8.100zM8.500 17.500l-1 2.500M12.500 17.500l-1 2.500M16.500 17.500l-1 2.500"/>', sneeuw: '<path d="M12 3.500v17M4.600 7.800l14.800 8.500M19.400 7.800 4.600 16.300M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/>', onweer: '<path d="M7.500 14.500a3.800 3.800 0 0 1-.4-7.500 5.200 5.200 0 0 1 10-.6 4.100 4.100 0 0 1-.6 8.100M12.500 11 10 15.500h3.500L11.500 20"/>', mist: '<path d="M5 8h14M4 12h12M8 16h12"/>', duim: '<path d="M7.500 11v8.500M7.500 11l3.800-7c1.600 0 2.500 1.100 2.200 2.600L13 9.500h4.700a2 2 0 0 1 2 2.400l-1.200 6a2 2 0 0 1-2 1.600H7.500M4.500 11v8.500"/>',
-  mij: '<circle cx="12" cy="8.500" r="5"/><path d="M7 8c2.500 0 4-1.300 5-3 1 1.700 2.500 3 5 3M5 20c.6-3.800 3.300-6 7-6s6.400 2.200 7 6"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', sluit: '<path d="m6 6 12 12M18 6 6 18"/>', zoek: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
-  filter: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-  tandwiel: '<path d="M4 7h16M4 12h16M4 17h16"/>', camera: '<path d="M4 9a2.5 2.5 0 0 1 2.5-2.5H8L9.5 4.5h5L16 6.5h1.5A2.5 2.5 0 0 1 20 9v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17z"/><circle cx="12" cy="13" r="3.4"/>',
-  beeld: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="9" cy="9.5" r="1.4"/><path d="m5 17 4.5-4.5 3.5 3.5 2.5-2.5 4 4"/>', pen: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', vink: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-  bovenstuk: '<path d="M8.5 4 4 6.5l1.5 4L8 9.7V20h8V9.7l2.5.8L20 6.500 15.500 4a3.500 3.500 0 0 1-7 0z"/>', onderstuk: '<path d="M7 4h10l1.500 16h-4.500L12 9.500 10 20H5.500z"/>',
-  kleedje: '<path d="M9 3v3l1.500 4L6 20h12l-4.500-10L15 6V3M9 6c2 1.500 4 1.500 6 0"/>', jas: '<path d="M9 4 5 6 3.500 17H7v3h10v-3h3.500L19 6l-4-2-3 4zM12 8v12"/>',
-  schoenen: '<path d="M4 8v8.500h16V15c0-2-2-2.500-4-3l-4-4-2 1.500z"/>', tas: '<path d="M5 10h14l1 10H4zM8.500 10V8a3.500 3.500 0 0 1 7 0v2"/>', accessoire: '<circle cx="7" cy="13" r="3.500"/><circle cx="17" cy="13" r="3.500"/><path d="M10.500 12.500c1-.8 2-.8 3 0"/>',
-};
-export const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+export { ic };
 
 /* ---------- Hulpjes ---------- */
 export const vandaag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -85,11 +69,14 @@ export async function vulBeeld(el) {
 }
 export const kijker = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { kijker.unobserve(e.target); vulBeeld(e.target); } }), { rootMargin: '400px' });
 export const beelden = r => r.querySelectorAll('[data-foto]').forEach(e => kijker.observe(e));
-export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-${h(it.categorie)}"${it.fotoId ? ` data-foto="${h(it.fotoId)}" data-maat="${maat}"` : ''}>${ic(P[it.categorie] ? it.categorie : 'kast')}${label ? `<span class="label">${h(label)}</span>` : ''}</span>`;
+/* zonder foto: het silhouet van de soort, in de kleur van het stuk */
+const icoonVan = it => { const k = (KLEUR[(it.kleuren || [])[0]] || {}).hex; return ic(isKledij(it.soort) ? it.soort : isKledij(it.categorie) ? it.categorie : 'kast', it.fotoId ? '' : k); };
+export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-${h(it.categorie)}"${it.fotoId ? ` data-foto="${h(it.fotoId)}" data-maat="${maat}"` : ''}>${icoonVan(it)}${label ? `<span class="label">${h(label)}</span>` : ''}</span>`;
 
 /* ---------- Venster ---------- */
 export let vuil = null, bijSluiten = null;
 export function open(titel, html, o = {}) {
+  const prijs = $('#prijs'); if (prijs) prijs.remove();
   vuil = o.vuil || null; bijSluiten = o.sluit || null; $('#toast').className = ''; document.body.append($('#toast'));
   thuis = null;
   blad.innerHTML = `<div class="bin"><div class="bkop"><h2 tabindex="-1">${h(titel)}</h2><button class="rond" data-act="dicht" aria-label="Sluiten">${ic('sluit')}</button></div>${html}</div>`;
