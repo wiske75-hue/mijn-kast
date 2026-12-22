@@ -287,8 +287,6 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
-/* een nieuw scherm schuift zacht binnen; daarna moet elk hertekenen weer meteen zijn */
-let binnenT; const binnen = () => { scherm.classList.add('binnen'); clearTimeout(binnenT); binnenT = setTimeout(() => scherm.classList.remove('binnen'), 380); };
 const A = {
   'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-pressed', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-pressed', aan); tril('vast'); },
@@ -303,7 +301,7 @@ const A = {
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },
   'i-toon': d => { st.deel = 'kleren'; st.cat = ''; st.zoek = ''; st.f = { ...leegFilter(), kleuren: kleurenVan(d.v) }; toon(); scrollTo(0, 0); },
-  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
+  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); toon(); scrollTo(0, 0); },
   cat: d => { st.cat = d.v; scherm.querySelectorAll('[data-act=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.cat)); rooster(); },
   open: (d, b) => openVanuit($('.beeld', b), `.stuk[data-id="${CSS.escape(d.id)}"] .beeld, .stickers [data-id="${CSS.escape(d.id)}"] .beeld`, () => toonStuk(d.id)), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
   terug: () => kiesBestand({ accept: '.zip,application/zip' }, l => terugzetten(l[0])),

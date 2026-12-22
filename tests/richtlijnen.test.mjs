@@ -17,3 +17,14 @@ test('beweging, focus en zoomen', () => {
 });
 test('kleur van de browserbalk is de achtergrond', () => { const [, a, b] = css.match(/--bg:light-dark\((#\w+),(#\w+)\)/); assert.ok(html.includes(a) && html.includes(b) && lees('manifest.webmanifest').includes(a)); });
 test('elk bestand zit in de offline voorraad', () => { const sw = lees('sw.js'); for (const [f] of js) if (f !== 'sw.js') assert.ok(sw.includes(`'${f}'`), f); });
+test('beweging volgens Emil Kowalski', () => {
+  assert.doesNotMatch(css, /scale\(0\)/, 'niets groeit uit het niets'); assert.doesNotMatch(css, /(?:transition|animation):[^;}]*\bease-in[ ,;}]/, 'geen trage start');
+  assert.doesNotMatch(css, /transition:[^;}]*var\(--veer\)/, 'geen stuiter op gewone knoppen'); assert.match(css, /button:active\{transform:scale\(\.97\)\}/);
+  /* enkel wat bezig is, mag blijven draaien */
+  for (const [, n] of css.matchAll(/animation:([\w-]+)[^;}]*infinite/g)) assert.ok(['draai', 'scan'].includes(n), n);
+  /* vensters en meldingen zijn overgangen, zodat je ze halverwege kan omkeren */
+  for (const s of ['.blad[open]', '.vraag[open]', '#toast.aan']) assert.ok(css.includes(`@starting-style{${s}`), s);
+  for (const [r] of css.matchAll(/^\.(?:blad|vraag)[^\n]*/gm)) assert.doesNotMatch(r, /animation:(?!none)/);
+  /* gewone overgangen blijven onder 300 ms; vensters en meldingen mogen langer */
+  for (const [r, d] of css.matchAll(/[^{}\n]*\{[^{}]*transition:[^;}]*?(\.\d+)s[^}]*\}/g)) if (!/blad|toast/.test(r)) assert.ok(+d <= .3, r.slice(0, 120));
+});

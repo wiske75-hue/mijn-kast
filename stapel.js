@@ -25,25 +25,29 @@ const kaart = (o, n) => `<article class="skaart v-${VLAK[n % 5]}" data-n="${n}">
 /* elke kaart op haar plek in de stapel leggen */
 function leg() {
   const nu = Z.keus.length; blad.querySelectorAll('.skaart').forEach((k, n) => {
-    const d = n - nu; k.style.setProperty('--d', Math.max(0, Math.min(d, 3))); k.style.zIndex = 10 - n; k.inert = d !== 0; k.classList.toggle('diep', d > 2); k.classList.remove('sleept'); k.style.removeProperty('--ja'); k.style.removeProperty('--nee');
+    const d = n - nu; k.style.setProperty('--d', Math.max(0, Math.min(d, 3))); k.style.zIndex = 10 - n; k.inert = d !== 0; k.classList.toggle('diep', d > 2); k.classList.remove('sleept'); k.querySelectorAll('.stempel').forEach(s => { s.style.opacity = ''; });
     k.style.transform = d < 0 ? `translateX(${Z.keus[n] ? 130 : -130}%) rotate(${Z.keus[n] ? 18 : -18}deg)` : ''; k.classList.toggle('weg', d < 0);
   });
   $('.stapeltel', blad).textContent = nu < Z.l.length ? `Outfit ${nu + 1} van ${Z.l.length}. Naar rechts is leuk, naar links is overslaan.` : ''; $('[data-act=stapel-terug]', blad).disabled = !nu;
 }
 function kies(ja) {
   if (Z.keus.length >= Z.l.length || !$('#stapel')) return; Z.keus.push(!!ja); tril(ja ? 'vast' : 'tik'); leg();
-  if (Z.keus.length === Z.l.length) { const l = Z.l; setTimeout(() => { if (Z.l === l && Z.keus.length === l.length && $('#stapel')) uitslag(); }, rustig() ? 0 : 330); }
+  if (Z.keus.length === Z.l.length) { const l = Z.l; setTimeout(() => { if (Z.l === l && Z.keus.length === l.length && $('#stapel')) uitslag(); }, rustig() || document.documentElement.classList.contains('toets') ? 0 : 240); }
 }
 function pak(e) {
-  const k = e.target.closest('.skaart'); if (!k || k.inert || e.button) return; const x0 = e.clientX, y0 = e.clientY, t0 = performance.now(), b = k.offsetWidth; let dx = 0, vast = false;
+  const k = e.target.closest('.skaart'); if (!k || k.inert || e.button || !e.isPrimary) return; const x0 = e.clientX, y0 = e.clientY, b = k.offsetWidth, [ja, nee] = k.querySelectorAll('.stempel'); let dx = 0, vast = false, punten = [[e.timeStamp, x0]]; k.style.removeProperty('--duur');
   const schuif = e => {
-    dx = e.clientX - x0; if (!vast) { if (Math.abs(dx) < 7) return; if (Math.abs(e.clientY - y0) > Math.abs(dx) * 1.4) return los(); vast = true; try { k.setPointerCapture(e.pointerId); } catch { /* al losgelaten */ } k.classList.add('sleept'); }
-    k.style.transform = `translate(${dx}px,${Math.abs(dx) * .04}px) rotate(${dx / b * 14}deg)`; k.style.setProperty('--ja', Math.max(0, Math.min(1, dx / b * 3.5))); k.style.setProperty('--nee', Math.max(0, Math.min(1, -dx / b * 3.5)));
+    if (!e.isPrimary) return; dx = e.clientX - x0; punten = [...punten.filter(p => e.timeStamp - p[0] < 90), [e.timeStamp, e.clientX]]; if (!vast) { if (Math.abs(dx) < 7) return; if (Math.abs(e.clientY - y0) > Math.abs(dx) * 1.4) return los(); vast = true; try { k.setPointerCapture(e.pointerId); } catch { /* al losgelaten */ } k.classList.add('sleept'); }
+    k.style.transform = `translate(${dx}px,${Math.abs(dx) * .04}px) rotate(${dx / b * 14}deg)`; ja.style.opacity = Math.max(0, Math.min(1, dx / b * 3.5)); nee.style.opacity = Math.max(0, Math.min(1, -dx / b * 3.5));
   };
   const los = () => { k.removeEventListener('pointermove', schuif); k.removeEventListener('pointerup', klaar); k.removeEventListener('pointercancel', stop); };
   const stop = () => { los(); leg(); };
-  /* ver genoeg, of een korte vlugge veeg */
-  const klaar = () => { los(); const snel = Math.abs(dx) / (performance.now() - t0); if (vast && (Math.abs(dx) > b * .28 || Math.abs(dx) > 36 && snel > .55)) kies(dx > 0); else leg(); };
+  /* ver genoeg, of een korte vlugge veeg. De kaart vliegt weg met de vaart van je vinger. */
+  const klaar = e => {
+    los(); const [t, x] = punten[0], snel = (e.clientX - x) / Math.max(1, e.timeStamp - t), mee = snel * dx > 0;
+    if (!vast || !(Math.abs(dx) > b * .28 && (mee || Math.abs(snel) < .3) || Math.abs(dx) > 14 && mee && Math.abs(snel) > .3)) return leg();
+    k.style.setProperty('--duur', Math.round(Math.max(160, Math.min(280, b * 1.3 / Math.max(.1, Math.abs(snel))))) + 'ms'); kies(dx > 0);
+  };
   k.addEventListener('pointermove', schuif); k.addEventListener('pointerup', klaar); k.addEventListener('pointercancel', stop);
 }
 async function uitslag() {

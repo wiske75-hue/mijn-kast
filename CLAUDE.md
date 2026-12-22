@@ -15,7 +15,19 @@ Zo zit het hier in elkaar:
 - **Hoeken:** `--in` van de kaart waar iets in zit. **Kleuren:** OKLCH-tint 5 (rood), 50 (nude) of 132 (pistache).
 - **Uitgave:** verhoog `VERSIE` in `sw.js` en zet nieuwe bestanden in `BESTANDEN`.
 
+## Beweging
+
+Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.
+- **Eerst de vraag of het moet bewegen.** Wat je tientallen keren per dag doet (van tab wisselen, stukken wisselen in een lijst) gebeurt meteen. Alles via het toetsenbord ook (`.toets` op `<html>`).
+- **Krommen:** `--uit` voor wat verschijnt of reageert, `--lade` voor vensters van onderaan. `--veer` stuitert en is er enkel voor stickers, een zeldzaam pretmoment.
+- **Duur:** indrukken 160 ms, gewone overgangen hoogstens 300 ms, het venster 420 ms open en 250 ms dicht.
+- **Om te keren:** vensters en meldingen zijn CSS-overgangen met `@starting-style`, nooit keyframes. De toestand verandert bij de tik, niet als de animatie klaar is.
+- **Vegen:** `veegWeg()` in `hulp.js`. Onder de vinger 1 op 1, daarna beslist afstand of snelheid. Sluiten gaat in de richting waarlangs iets binnenkwam.
+- **Rust:** Mini-Jij en het weer bewegen enkele keren en staan dan stil. Enkel wat bezig is (laadcirkel, foto lezen) draait door.
+- **Minder beweging:** niets schuift, een korte vervaging blijft.
+
 Bewust anders dan de richtlijnen:
+- Mini-Jij mag speels blijven bij zeldzame momenten: een outfit kiezen, een sticker verdienen of haar aantikken.
 - Geen Title Case in titels en knoppen, en kleine getallen in een zin voluit: zo hoort het in het Nederlands.
 - De stylist spreekt in de ik-vorm. Dat is haar stem.
 - Filters en zoektekst staan niet in het adres: ze gelden enkel voor even.

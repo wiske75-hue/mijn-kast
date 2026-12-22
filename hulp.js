@@ -28,11 +28,34 @@ export let toastT;
 export function toast(tekst, knop, actie, duur) {
   const t = $('#toast'); clearTimeout(toastT); t.innerHTML = `<span>${h(tekst)}</span>${knop ? `<button>${h(knop)}</button>` : ''}`;
   /* een open venster ligt boven alles: zet de melding dan erin */
-  (blad.open ? blad : document.body).append(t); t.className = 'aan';
-  const weg = () => { t.className = ''; };
+  const thuis = blad.open ? blad : document.body; if (t.parentElement !== thuis) thuis.append(t); t.style.transform = ''; t.className = 'aan';
+  /* niet verdwijnen terwijl je naar een andere app kijkt */
+  const weg = () => { if (document.hidden) { toastT = setTimeout(weg, 1500); return; } t.className = ''; };
   if (knop) $('button', t).onclick = () => { weg(); actie(); };
   toastT = setTimeout(weg, duur || (knop ? 7000 : 3200));
 }
+/* Vegen om te sluiten, in de richting waarlangs iets binnenkwam. Zolang je vinger er is, volgt het precies; daarna beslist afstand of snelheid. */
+export function veegWeg(el, greep, kant, sluit) {
+  el.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button || !greep(e)) return; const y0 = e.clientY; let dy = 0, vast = false, punten = [[e.timeStamp, y0]];
+    const schuif = e => {
+      if (!e.isPrimary) return; const d = (e.clientY - y0) * kant; if (!vast) { if (Math.abs(d) < 6) return; vast = true; try { el.setPointerCapture(e.pointerId); } catch { /* al losgelaten */ } el.classList.add('sleept'); }
+      /* de verkeerde kant op: steeds meer weerstand */
+      dy = d > 0 ? d : -Math.sqrt(-d) * 1.6; punten = [...punten.filter(p => e.timeStamp - p[0] < 90), [e.timeStamp, e.clientY]]; el.style.transform = `translateY(${dy * kant}px)`;
+    };
+    const stop = async e => {
+      el.removeEventListener('pointermove', schuif); el.removeEventListener('pointerup', stop); el.removeEventListener('pointercancel', stop); if (!vast) return; el.classList.remove('sleept');
+      const [t, y] = punten[0], snel = (e.clientY - y) * kant / Math.max(1, e.timeStamp - t);
+      if (e.type === 'pointerup' && dy > 0 && (dy > el.offsetHeight * .35 || dy > 12 && snel > .2)) await sluit(); el.style.transform = '';
+    };
+    el.addEventListener('pointermove', schuif); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
+  });
+}
+veegWeg($('#toast'), e => !e.target.closest('button'), 1, () => { clearTimeout(toastT); $('#toast').className = ''; });
+veegWeg(blad, e => innerWidth < 700 && e.target.closest('.bkop') && !e.target.closest('button'), 1, () => { thuis = null; return dicht(); });
+/* met het toetsenbord gaat alles meteen */
+addEventListener('keydown', e => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) document.documentElement.classList.add('toets'); }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('toets'), true);
 export function vraag(titel, tekst, ja, nee = 'Annuleren') {
   const d = $('#vraag'); d.innerHTML = `<div class="bin"><h2>${h(titel)}</h2><p>${h(tekst)}</p><div class="rij"><button class="knop" value="">${h(nee)}</button><button class="knop hoofd" value="ja">${h(ja)}</button></div></div>`;
   return new Promise(r => { d.returnValue = ''; d.querySelectorAll('button').forEach(b => { b.onclick = () => d.close(b.value); }); d.onclose = () => r(d.returnValue === 'ja'); d.showModal(); });
@@ -76,11 +99,12 @@ const isLicht = it => { const x = (KLEUR[(it.kleuren || [])[0]] || {}).hex; retu
 export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-${h(it.categorie)}${isLicht(it) ? ' licht' : ''}"${it.fotoId ? ` data-foto="${h(it.fotoId)}" data-maat="${maat}"` : ''}>${icoonVan(it)}${label ? `<span class="label">${h(label)}</span>` : ''}</span>`;
 
 /* ---------- Venster ---------- */
+let leegT; const rust = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.matches('.rustig,.toets');
 export let vuil = null, bijSluiten = null;
 export function open(titel, html, o = {}) {
   const prijs = $('#prijs'); if (prijs) prijs.remove();
   vuil = o.vuil || null; bijSluiten = o.sluit || null; $('#toast').className = ''; document.body.append($('#toast'));
-  thuis = null;
+  thuis = null; clearTimeout(leegT); blad.style.transform = '';
   blad.innerHTML = `<div class="bin"><div class="bkop"><h2 tabindex="-1">${h(titel)}</h2><button class="rond" data-act="dicht" aria-label="Sluiten">${ic('sluit')}</button></div>${html}</div>`;
   blad.setAttribute('aria-label', titel);
   if (!blad.open) blad.showModal(); blad.scrollTop = 0; $('h2', blad).focus({ preventScroll: true }); beelden(blad);
@@ -113,7 +137,9 @@ addEventListener('beforeunload', e => { if (blad.open && vuil && vuil()) e.preve
 /* na het bewaren: sluiten zonder nog te vragen */
 export const isBewaard = () => { vuil = null; };
 blad.addEventListener('cancel', e => { if (e.target !== blad) return; e.preventDefault(); dicht(); });
-blad.addEventListener('close', () => { document.body.append($('#toast')); const f = bijSluiten; bijSluiten = null; blad.innerHTML = ''; if (f) f(); });
+blad.addEventListener('close', () => { document.body.append($('#toast')); const f = bijSluiten; bijSluiten = null; if (f) f();
+  /* de inhoud blijft staan tot het venster weggeschoven is; heropen je eerder, dan keert het gewoon om */
+  clearTimeout(leegT); const leeg = () => { if (!blad.open) blad.innerHTML = ''; }; if (blad.classList.contains('groeit') || rust()) leeg(); else leegT = setTimeout(leeg, 260); });
 blad.addEventListener('pointerdown', e => { blad._bg = e.target === blad; });
 blad.addEventListener('click', e => { if (e.target === blad && blad._bg) dicht(); });
 
