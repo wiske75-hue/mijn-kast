@@ -1,6 +1,6 @@
 /* Het stickerboek, de sticker die je na het kiezen krijgt, en "Mijn week" */
 import { S, put } from './store.js';
-import { STICKERS, verdiend, volgendeSticker, weekStand } from './stickers.js';
+import { onderweg, dichtste, STICKERS, verdiend, volgendeSticker, weekStand } from './stickers.js';
 import { KLEUR } from './stylist.js';
 import { paklijst } from './koffer.js';
 import { $, h, hoofd, ic, vandaag, dagNr, datum, items, beeld, open, blad } from './hulp.js';
@@ -27,7 +27,8 @@ const TEKENING = {
 export const plaatje = k => `<svg class="plaatje" viewBox="0 0 100 100" aria-hidden="true">${TEKENING[k]}</svg>`;
 
 /* ---------- Verdienen ---------- */
-const stand = () => verdiend({ items: items(), dagen: S.dagen, capsules: Object.values(S.capsules), koffers: Object.values(S.reizen).map(r => { const l = paklijst(r, items()), k = [...l.kleren, ...l.rest]; return { naam: r.naam, vol: k.length > 0 && k.every(x => (r.gepakt || {})[x.k]) }; }) }, vandaag());
+const gegevens = () => ({ items: items(), dagen: S.dagen, capsules: Object.values(S.capsules), koffers: Object.values(S.reizen).map(r => { const l = paklijst(r, items()), k = [...l.kleren, ...l.rest]; const n = k.filter(x => (r.gepakt || {})[x.k]).length; return { naam: r.naam, n, tot: k.length, vol: k.length > 0 && n === k.length, oud: r.tot < vandaag() }; }) });
+const stand = () => verdiend(gegevens(), vandaag()), weg = () => { const g = gegevens(); return onderweg({ ...g, koffers: g.koffers.filter(k => !k.oud) }, vandaag()); };
 const telStickers = () => STICKERS.filter(s => S.stickers[s.k]).length;
 let bezig = false;
 /* na het kiezen: kijken of er een sticker bij mag. Dit mag het noteren zelf nooit in de weg zitten. */
@@ -47,13 +48,13 @@ function toonPrijs(k) {
 }
 
 /* ---------- Het boek ---------- */
-function uitleg(k, uit) {
+function uitleg(k, uit, w = weg()[k]) {
   const s = STICKERS.find(s => s.k === k), heb = S.stickers[k];
-  return `<b>${h(s.naam)}</b><span>${heb ? `${h(heb.uit)} Geplakt op ${h(datum(heb.op))}.` : uit[k] ? 'Verdiend! Je krijgt hem bij een volgende outfit die je noteert.' : h(s.hoe)}</span>`;
+  return `<b>${h(s.naam)}</b><span>${heb ? `${h(heb.uit)} Geplakt op ${h(datum(heb.op))}.` : uit[k] ? 'Verdiend! Je krijgt hem bij een volgende outfit die je noteert.' : h(s.hoe)}</span>${!heb && !uit[k] && w ? `<span class="voortgang" role="progressbar" aria-label="${h(s.naam)}" aria-valuemin="0" aria-valuemax="${w.doel}" aria-valuenow="${w.n}"><i style="width:${w.n / w.doel * 100}%"></i></span><small>${w.n} van ${w.doel} ${h(w.tekst)}</small>` : ''}`;
 }
 export function toonBoek(kies) {
-  const p = $('#prijs'); if (p) p.remove(); const uit = stand(), n = telStickers(), k0 = kies || (STICKERS.find(s => S.stickers[s.k]) || STICKERS[0]).k;
-  open('Mijn stickerboek', `<p class="mut">${n === STICKERS.length ? 'Je boek is vol. Wat een kast!' : n ? `${n} van de ${STICKERS.length} stickers geplakt.` : 'Stickers krijg je vanzelf door je kleren te dragen.'}</p><p class="stickeruitleg" role="status">${uitleg(k0, uit)}</p>
+  const p = $('#prijs'); if (p) p.remove(); const uit = stand(), n = telStickers(), dicht = kies ? null : dichtste(weg(), S.stickers), k0 = kies || dicht || (STICKERS.find(s => S.stickers[s.k]) || STICKERS[0]).k;
+  open('Mijn stickerboek', `<p class="mut">${n === STICKERS.length ? 'Je boek is vol. Wat een kast!' : n ? `${n} van de ${STICKERS.length} stickers geplakt.` : 'Stickers krijg je vanzelf door je kleren te dragen.'}</p>${dicht ? '<h3>Bijna van jou</h3>' : ''}<p class="stickeruitleg" role="status">${uitleg(k0, uit)}</p>
     <div class="stickerboek">${STICKERS.map((s, x) => `<button data-act="sticker" data-v="${s.k}" class="${S.stickers[s.k] ? 'heb' : uit[s.k] ? 'klaar' : ''}" aria-pressed="${s.k === k0}" aria-label="${h(s.naam)}${S.stickers[s.k] ? ', geplakt' : uit[s.k] ? ', ligt klaar' : ', nog niet geplakt'}" style="--r:${[-4, 3, -2, 5, -3, 2][x % 6]}deg">${plaatje(s.k)}<span>${h(s.naam)}</span></button>`).join('')}</div>
     <p class="mut klein">Hoogstens één sticker per dag, en een sticker raak je nooit kwijt.</p>`);
 }

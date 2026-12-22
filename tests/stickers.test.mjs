@@ -30,3 +30,10 @@ test('één sticker per dag, met voorrang voor wat net gebeurde', () => {
 test('weekstand schuift mee en telt een verwijderd stuk niet', () => {
   const w = weekStand({ '2026-06-23': dag(['trui']), '2026-06-24': dag(['schoen', 'trui']), '2026-06-30': dag(['broek']), '2026-06-29': dag(['weg']) }, kast, '2026-06-30'); assert.equal(w.aantal, 2); assert.equal(w.dagen.length, 7); assert.equal(w.dagen[0].dag, '2026-06-24'); assert.equal(w.dagen[0].kleur, 'beige'); assert.match(w.tekst, /^2 van/);
 });
+
+test('onderweg: echte vooruitgang, en de dichtste eerst', async () => {
+  const { onderweg, dichtste } = await import('../stickers.js'), items = [{ id: 'a', naam: 'Jeansjas', kleuren: ['denim'], gedragenVooraf: 25 }, { id: 'b', naam: 'Rok', kleuren: ['rood'], gedragenVooraf: 90 }];
+  const dagen = { '2026-03-01': { outfits: [{ gedragen: true, itemIds: ['a'] }] }, '2026-03-02': { outfits: [{ gedragen: false, itemIds: ['b'] }] } }, w = onderweg({ items, dagen, koffers: [{ naam: 'Gent', n: 3, tot: 4 }, { naam: 'Leeg', n: 0, tot: 9 }] }, '2026-03-02');
+  assert.deepEqual([w.trouw.n, w.trouw.doel, w.koffer.n], [26, 30, 3]); assert.match(w.trouw.tekst, /Jeansjas/); assert.equal(w.rondje, undefined); assert.equal(w.tien, undefined);
+  assert.equal(dichtste(w, {}), 'trouw'); assert.equal(dichtste(w, { trouw: 1 }), 'koffer'); assert.equal(dichtste(w, { trouw: 1, koffer: 1 }), null); assert.deepEqual(onderweg({ items: [], dagen: {} }, '2026-03-02'), {});
+});

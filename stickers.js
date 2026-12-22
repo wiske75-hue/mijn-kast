@@ -54,6 +54,20 @@ export function verdiend({ items, dagen, capsules = [], koffers = [] }, nu) {
   if (capsules.some(c => (c.outfits || []).length >= 10 && c.outfits.every(o => o.dag))) uit.tien = 'Negen stukken, tien outfits, allemaal gedragen.';
   return uit;
 }
+/* hoever je al bent, enkel waar tellen zin heeft: { sleutel: { n, doel, tekst } }. koffers = [{ naam, n, tot }] */
+export function onderweg({ items, dagen, capsules = [], koffers = [] }, nu) {
+  const ken = Object.fromEntries(items.map(i => [i.id, i])), l = gedragenDagen(dagen, ken, nu), uit = {}, keer = {}, zet = (k, n, doel, tekst) => { if (n > 0 && n < doel) uit[k] = { n, doel, tekst }; };
+  l.forEach(d => d.ids.forEach(id => { keer[id] = (keer[id] || 0) + 1; }));
+  const tot = id => keer[id] + (ken[id].gedragenVooraf || 0), best = Object.keys(keer).filter(id => !ken[id].gearchiveerd).sort((a, b) => tot(b) - tot(a))[0]; if (best) zet('trouw', tot(best), 30, `keer ${ken[best].naam} gedragen`);
+  const sinds = n => uniek(l.filter(d => nr(nu) - d.n < n).flatMap(d => d.ids)), kast = items.filter(i => !i.gearchiveerd);
+  zet('regenboog', new Set(sinds(7).map(id => FAMILIES.findIndex(f => f.naam !== 'Meerkleurig' && f.kleuren.includes((ken[id].kleuren || [])[0]))).filter(f => f >= 0)).size, 6, 'kleurgroepen de laatste zeven dagen');
+  if (kast.length >= 20) zet('rondje', sinds(90).filter(id => !ken[id].gearchiveerd).length, Math.ceil(kast.length / 2), 'stukken gedragen in drie maanden');
+  const deel = x => x.n / x.tot, k = koffers.filter(k => k.tot && k.n < k.tot).sort((a, b) => deel(b) - deel(a))[0]; if (k) zet('koffer', k.n, k.tot, `ingepakt voor ${k.naam}`);
+  const c = capsules.map(c => ({ n: (c.outfits || []).filter(o => o.dag).length, tot: (c.outfits || []).length })).filter(c => c.tot >= 10 && c.n < c.tot).sort((a, b) => deel(b) - deel(a))[0]; if (c) zet('tien', c.n, c.tot, 'outfits van je challenge gedragen');
+  return uit;
+}
+/* de sticker waar je het dichtst bij bent, als je al over de helft zit */
+export const dichtste = (weg, boek) => Object.keys(weg).filter(k => !boek[k] && weg[k].n * 2 >= weg[k].doel).sort((a, b) => weg[b].n / weg[b].doel - weg[a].n / weg[a].doel)[0] || null;
 /* hoogstens één sticker per dag; wat net gebeurde, gaat voor */
 export function volgendeSticker(uit, boek, nu, voorkeur) {
   if (Object.values(boek).some(s => s.op === nu)) return null;

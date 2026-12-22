@@ -117,6 +117,8 @@ async function draag(id) {
 let F = null;
 const metSoort = (i, soort) => { const d = SOORTEN[soort]; return { ...i, soort, categorie: d ? d.cat : i.categorie, seizoenen: d ? [...d.s] : i.seizoenen, gelegenheden: d ? [...d.g] : i.gelegenheden, stijlen: autoStijl(soort, i.kleuren), pasvorm: (d && d.pas) || i.pasvorm, regenbestendig: ['regenjas', 'parka'].includes(soort) || i.regenbestendig, kap: ['regenjas', 'parka', 'hoodie'].includes(soort) || !!i.kap }; };
 const autoStijl = (soort, kl) => Object.entries(STIJLEN).filter(([, s]) => s.soorten.includes(soort) && (kl || []).some(k => s.kleuren.includes(k))).map(([k]) => k);
+/* herkennen in plaats van onthouden: wat je al gebruikte, het vaakst eerst */
+const vaakst = f => { const t = new Map(); items().forEach(i => { const v = f(i); if (v) t.set(v, (t.get(v) || 0) + 1); }); return [...t].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl')).map(x => x[0]); };
 const autoNaam = i => hoofd([i.soort || (CATS[i.categorie] || '').toLowerCase(), i.kleuren && i.kleuren[0]].filter(Boolean).join(' '));
 const leegStuk = () => ({ id: nieuwId(), naam: '', merk: '', categorie: '', soort: '', kleuren: [], patroon: 'effen', pasvorm: 'recht', stijlen: [], seizoenen: [...SEIZOENEN], gelegenheden: [], prijsCent: null, gekochtOp: '', gedragenVooraf: 0, was: 'schoon', materiaal: '', regenbestendig: false, kap: false, fotoId: null, bron: 'app', gearchiveerd: false, notitie: '', gemaakt: vandaag() });
 const chip = (g, v, t, aan, extra = '') => `<button type="button" class="chip" data-act="f-chip" data-g="${g}" data-v="${h(v)}" aria-pressed="${!!aan}">${extra}${h(t)}</button>`;
@@ -138,7 +140,7 @@ function tekenForm() {
     ${i.categorie ? groep('Soort', soortenVan(i.categorie).map(s => chip('soort', s, hoofd(s), i.soort === s, ic(s))).join('')) : ''}
     ${groep('Kleur <span class="mut klein">(eerst de hoofdkleur)</span>', KLEUREN.map(k => chip('kleuren', k.naam, hoofd(k.naam), i.kleuren.includes(k.naam), naamKleur(k.naam))).join(''))}
     <label class="veld"><span>Naam</span><input name="naam" maxlength="80" autocomplete="off" value="${h(i.naam)}" placeholder="${h(autoNaam(i) || 'Bv. linnen hemd…')}"></label>
-    <div class="twee"><label class="veld"><span>Merk</span><input name="merk" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="Bv. 49,95…"${mis('prijs')}</label></div>
+    <div class="twee"><label class="veld"><span>Merk</span><input name="merk" list="merken" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><datalist id="merken">${vaakst(x => x.merk).map(m => `<option value="${h(m)}"></option>`).join('')}</datalist><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="Bv. 49,95…"${mis('prijs')}</label></div>
     <details${F.meer ? ' open' : ''}><summary>Meer details voor de stylist</summary><div>
       ${meer('Seizoen', 'seizoenen', SEIZOENEN, i.seizoenen)}${meer('Gelegenheid', 'gelegenheden', GELEGENHEDEN, i.gelegenheden)}${meer('Stijl', 'stijlen', Object.keys(STIJLEN), i.stijlen, s => STIJLEN[s].naam)}
       ${groep('Patroon', PATRONEN.map(p => chip('patroon', p, hoofd(p), i.patroon === p)).join(''))}${groep('Pasvorm', PASVORMEN.map(p => chip('pasvorm', p, hoofd(p), i.pasvorm === p)).join(''))}
@@ -193,7 +195,7 @@ async function bewaarForm() {
   if (!i.categorie) return mis('Duid eerst aan wat voor kledingstuk het is.');
   i.prijsCent = leesPrijs(f.prijs); if (Number.isNaN(i.prijsCent)) return mis('Die prijs klopt niet. Schrijf bijvoorbeeld 49,95.', 'prijs');
   const n = String(i.gedragenVooraf || 0).trim(); if (!/^\d{1,4}$/.test(n)) return mis('“Al gedragen” moet een getal zijn, bijvoorbeeld 12.', 'gedragenVooraf');
-  i.gedragenVooraf = +n; i.naam = i.naam.trim() || autoNaam(i); i.merk = i.merk.trim(); i.notitie = i.notitie.trim();
+  i.gedragenVooraf = +n; i.naam = i.naam.trim() || autoNaam(i); i.merk = i.merk.trim(); /* zelfde merk, zelfde schrijfwijze: anders krijg je twee filters */ i.merk = vaakst(x => x.id !== i.id && x.merk).find(m => norm(m) === norm(i.merk)) || i.merk; i.notitie = i.notitie.trim();
   f.bezig = 'Bewaren…'; let nf = null;
   try {
     if (f.bron) { nf = await maakFoto(nieuwId(), f.geknipt ? f.knip : f.bron, f.stand, f.geknipt); i.fotoId = nf.id; }
@@ -213,9 +215,9 @@ function bulk(bestanden) {
 }
 const qVan = n => Q && Q.l.find(x => x.n === n);
 function qRij(n) {
-  const x = Q.l.find(y => (y.n ?? (y.n = Q.l.indexOf(y))) === n), el = $(`.bulk[data-n="${n}"]`); if (!x || !el) return; const i = x.i;
+  const x = Q.l.find(y => (y.n ?? (y.n = Q.l.indexOf(y))) === n), el = $(`.bulk[data-n="${n}"]`); if (!x || !el) return; const i = x.i, vaak = items().length >= 10 ? vaakst(x => x.soort).slice(0, 6) : [];
   el.innerHTML = `<div class="beeld t-${h(i.categorie)}${x.geknipt ? ' los' : ''}">${x.url ? `<img alt="" src="${x.url}">` : ''}${x.klaar ? '' : `<div class="bezig">${x.nu ? 'Bezig…' : 'Wacht…'}</div>`}</div><div>
-    <select name="soort" autocomplete="off" data-q="soort" aria-label="Soort kledingstuk"><option value="">Wat is het?</option>${Object.entries(CATS).map(([c, t]) => `<optgroup label="${h(t)}">${soortenVan(c).map(s => `<option value="${h(s)}"${i.soort === s ? ' selected' : ''}>${h(hoofd(s))}</option>`).join('')}<option value="cat:${c}"${i.categorie === c && !i.soort ? ' selected' : ''}>Iets anders (${h(t.toLowerCase())})</option></optgroup>`).join('')}</select>
+    <select name="soort" autocomplete="off" data-q="soort" aria-label="Soort kledingstuk"><option value="">Wat is het?</option>${vaak.length ? `<optgroup label="Vaak in jouw kast">${vaak.map(s => `<option value="${h(s)}"${i.soort === s ? ' selected' : ''}>${h(hoofd(s))}</option>`).join('')}</optgroup>` : ''}${Object.entries(CATS).map(([c, t]) => `<optgroup label="${h(t)}">${soortenVan(c).map(s => `<option value="${h(s)}"${i.soort === s && !vaak.includes(s) ? ' selected' : ''}>${h(hoofd(s))}</option>`).join('')}<option value="cat:${c}"${i.categorie === c && !i.soort ? ' selected' : ''}>Iets anders (${h(t.toLowerCase())})</option></optgroup>`).join('')}</select>
     <select name="kleur" autocomplete="off" data-q="kleur" aria-label="Hoofdkleur"><option value="">Kleur</option>${KLEUREN.map(k => `<option${i.kleuren[0] === k.naam ? ' selected' : ''} value="${k.naam}">${hoofd(k.naam)}</option>`).join('')}</select>
     ${x.fout ? `<p class="fout">${h(x.fout)}</p>` : ''}<div class="rij">${x.los && x.gewoon ? `<button class="mini" data-act="q-wissel" data-n="${n}">${x.geknipt ? 'Gewone foto' : 'Uitgeknipt'}</button>` : ''}<button class="mini" data-act="q-weg" data-n="${n}">Overslaan</button></div></div>`;
 }

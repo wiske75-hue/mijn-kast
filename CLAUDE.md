@@ -24,6 +24,16 @@ Zo zit het hier in elkaar:
 - **Vaste lettertrap:** .75, .875, 1, 1.125, 1.375, 1.625, 2, 2.5, 3.25 en 5rem. Geen tussenmaten.
 - **Vlug:** een tik toont binnen 200 ms iets (Core Web Vitals, INP).
 
+## Ontwerpwetten die hier tellen
+
+Bron: Laws of UX (https://lawsofux.com). Enkel wat een keuze in deze app stuurt:
+- **Herkennen, niet onthouden:** toon wat iemand al gebruikte (merken, soorten in "Vaak in jouw kast").
+- **Het einde in zicht:** toon echte vooruitgang en zeg het als iets bijna klaar is (paklijst, stickerboek). Verzin nooit vooruitgang en laat niemand iets verliezen door een dag over te slaan.
+- **Eén ding valt op:** één gevulde hoofdknop per beslissing.
+- **De app draagt het moeilijke:** vul in wat we al weten (kleur, naam, seizoen) en laat het aanpassen.
+- **Samen in een vak hoort samen.** Wat er hetzelfde uitziet, werkt hetzelfde.
+- **Een goed einde:** sluit een reis, challenge of outfit af met een warm woord.
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.
