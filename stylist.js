@@ -323,6 +323,8 @@ function beoordeel(items, ctx) {
   if (alleKl.some(k => ctx.profiel.graag.includes(k))) score += .4;
   score -= 1.5 * uniek(alleKl.filter(k => ctx.profiel.liefstNiet.includes(k) && !ctx.kleuren.includes(k))).length;
   if (ctx.profiel.doelen.includes('kleur') && kern.some(i => KLEUR[hoofdkleur(i)] && !KLEUR[hoofdkleur(i)].neutraal)) score += .6;
+  /* op reis: liever iets wat al in de koffer zit */
+  if (ctx.meegenomen) score += items.reduce((a, i) => a + (!ctx.meegenomen.has(i.id) ? 0 : i.categorie === 'bovenstuk' && !soortInfo(i).laag || i.categorie === 'kleedje' ? .5 : 1.3), 0);
   score += .3 * Math.min(2, kern.filter(i => i.favoriet).length);
   if (ctx.kleuren.length) score += ctx.kleuren.some(k => alleKl.includes(k)) ? 2 : -2;
   const rust = ctx.dagenGeleden ? kern.map(i => [i, ctx.dagenGeleden(i.id)]) : [];
@@ -422,7 +424,7 @@ export function maakContext(o = {}) {
     stijlen: (o.stijlen && o.stijlen.length ? o.stijlen : profiel.stijlen).filter(s => STIJLEN[s]),
     kleuren: o.kleuren || [], soorten: o.soorten || [], nietSoorten: o.nietSoorten || [], nietKleuren: o.nietKleuren || [],
     comfort: !!o.comfort || profiel.doelen.includes('comfort'), geenHakken: !!o.geenHakken || profiel.geenHakken,
-    warmte: w ? warmteVoor(w.voelt) : WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, vermijd: o.vermijd || [], metId: o.metId || null, regel: REGELS[o.regel] ? o.regel : null };
+    warmte: w ? warmteVoor(w.voelt) : WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, vermijd: o.vermijd || [], meegenomen: o.meegenomen && o.meegenomen.length ? new Set(o.meegenomen) : null, metId: o.metId || null, regel: REGELS[o.regel] ? o.regel : null };
 }
 
 /* Geeft { outfits, soepel, mist }. soepel = gelegenheid/seizoen losgelaten omdat er anders niets was. */

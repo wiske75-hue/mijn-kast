@@ -8,6 +8,7 @@ import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVa
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { toonStudio, naarStudio, naarSlot, inInspo, acties as aStudio } from './studio.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
+import { toonPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
 import { inzichten, zetBalk, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, acties as aLooks } from './looks.js';
 import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, isBewaard } from './hulp.js';
@@ -60,9 +61,6 @@ function toonKast() {
     <div id="rooster"></div><button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
   beelden($('.cats', scherm)); rooster();
 }
-const STRAKS = {
-  inpakken: ['Inpakken', 'Hier komen je kofferlijsten. Dat is stap 4.'],
-};
 function toon() {
   telDagen();
   $('.pil').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-act="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
@@ -70,8 +68,7 @@ function toon() {
   if (tab === 'kast') return toonKast();
   if (tab === 'vandaag') return toonVandaag();
   if (tab === 'outfits') return toonStudio();
-  const [t, u] = STRAKS[tab];
-  scherm.innerHTML = `<header class="kop"><h1>${h(t)}</h1></header><section class="leeg"><div class="bubbels"><span>${ic('bovenstuk')}</span><span>${ic(tab)}</span><span>${ic('tas')}</span></div><h2>Binnenkort</h2><p class="mut">${h(u)} Vul intussen gerust je kast al.</p><button class="knop" data-act="tab" data-v="kast">Naar mijn kast</button></section>`;
+  return toonPak();
 }
 
 app.toon = toon;
@@ -247,7 +244,7 @@ function toonFilters() {
 async function instellingen() {
   let ruimte = ''; try { const e = await navigator.storage.estimate(), vast = await navigator.storage.persisted(); ruimte = `Deze app en andere apps op hetzelfde adres gebruiken samen ${(e.usage / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} MB. ${vast ? 'Android ruimt je kast niet vanzelf op.' : 'Zet de app op je startscherm, zodat Android je kast niet vanzelf opruimt.'}`; } catch { /* niet beschikbaar */ }
   const b = (S.settings.app || {}).backup;
-  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo.</p></section>`);
+  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo, en bij een reis ook je reisdata.</p></section>`);
 }
 let bkBezig = false;
 async function backup() {
@@ -274,7 +271,7 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 const A = {
-  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel,
+  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
   fav: async d => { const aan = !S.items[d.id].favoriet; await wijzig(d.id, { favoriet: aan }); document.querySelectorAll(`.fav[data-id="${CSS.escape(d.id)}"]`).forEach(b => b.setAttribute('aria-pressed', aan)); const c = $('.cats', scherm); if (c) { const x = c.scrollLeft; c.innerHTML = catKnoppen(); beelden(c); c.scrollLeft = x; } if (st.cat === 'fav' && !aan) rooster(); },
@@ -309,7 +306,7 @@ const A = {
 async function doorzichtig(blob) { const b = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); b.close(); return c; }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) veilig(f)(b.dataset, b); });
-document.addEventListener('submit', e => { e.preventDefault(); const id = e.target.id; if (id === 'form') veilig(bewaarForm)(); else if (id === 'vraagform') { $('#svraag').blur(); vraagStylist($('#svraag').value); } else if (id === 'plaatsform') veilig(zoekPlaatsen)($('#plaatsnaam').value); });
+document.addEventListener('submit', e => { e.preventDefault(); const id = e.target.id; if (id === 'form') veilig(bewaarForm)(); else if (id === 'vraagform') { $('#svraag').blur(); vraagStylist($('#svraag').value); } else if (id === 'reisform') veilig(bewaarReis)(); else if (id === 'pakform') veilig(pakSubmit)(); else if (id === 'plaatsform') veilig(zoekPlaatsen)($('#plaatsnaam').value); });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'zoek') { st.zoek = t.value; rooster(); }

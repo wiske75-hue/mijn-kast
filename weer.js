@@ -13,6 +13,31 @@ export async function zoekPlaats(naam) {
 export async function haalWeer({ lat, lon }) {
   return leesWeer(await haal(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=${VELD}&timezone=auto&forecast_days=7`));
 }
+/* Weer voor een reis: de voorspelling als ze er al is, anders wat het daar vorig jaar rond die dagen was */
+const k2n = k => Date.parse(k + 'T00:00:00Z') / 864e5, n2k = n => new Date(n * 864e5).toISOString().slice(0, 10);
+export async function haalReisWeer({ lat, lon }, van, tot, nu) {
+  const a = Math.max(k2n(van), k2n(nu)), grens = k2n(nu) + 15, dagen = {}, q = `latitude=${lat}&longitude=${lon}&timezone=auto`; let fout = null, ok = false;
+  await Promise.all([
+    a <= grens && a <= k2n(tot) && haal(`https://api.open-meteo.com/v1/forecast?${q}&daily=${VELD}&start_date=${n2k(a)}&end_date=${n2k(Math.min(k2n(tot), grens))}`).then(j => { ok = true; for (const [k, w] of Object.entries(leesWeer(j).dagen)) dagen[k] = { ...w, bron: 'verwacht' }; }).catch(e => { fout = e; }),
+    k2n(tot) > grens && (async () => {
+      let terug = 365; while (k2n(tot) + 3 - terug > k2n(nu) - 10) terug += 365;
+      const j = await haal(`https://archive-api.open-meteo.com/v1/archive?${q}&daily=${VELD.replace('precipitation_probability_max,', '')}&start_date=${n2k(k2n(van) - 3 - terug)}&end_date=${n2k(k2n(tot) + 3 - terug)}`), t = typisch(j, van, tot, terug);
+      ok = true; for (const k in t) if (k2n(k) > grens) dagen[k] = t[k];
+    })().catch(e => { fout = e; }),
+  ]);
+  if (!ok) throw fout || new Error('Het weer is even niet bereikbaar.');
+  return { op: Date.now(), dagen };
+}
+/* per dag het gemiddelde van de week errond, één of meer jaren terug */
+export function typisch(j, van, tot, terug) {
+  const d = Object.entries(leesWeer(j).dagen).map(([k, w]) => ({ ...w, n: k2n(k) })), uit = {};
+  for (let n = k2n(van); n <= k2n(tot); n++) {
+    const l = d.filter(w => Math.abs(w.n - (n - terug)) <= 3); if (!l.length) continue;
+    const g = f => Math.round(l.reduce((a, w) => a + w[f], 0) / l.length), nat = l.filter(w => w.mm >= 1).length / l.length, sneeuw = l.filter(w => w.sneeuw).length / l.length > .5;
+    uit[n2k(n)] = { max: g('max'), min: g('min'), voelt: g('voelt'), wind: g('wind'), vlagen: g('vlagen'), mm: g('mm'), regen: Math.round(nat * 100), sneeuw, code: sneeuw ? 73 : nat > .5 ? 61 : [...l].map(w => Math.min(3, w.code)).sort((a, b) => a - b)[Math.floor(l.length / 2)], bron: 'typisch' };
+  }
+  return uit;
+}
 export function leesWeer(j) {
   const d = j.daily, n = (k, i, x = 0) => { const v = d[k] && d[k][i]; return Number.isFinite(v) ? Math.round(v) : x; };
   if (!d || !Array.isArray(d.time)) throw new Error('Het weer is even niet bereikbaar.');

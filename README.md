@@ -16,12 +16,14 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Favorieten en verbergen:** een hartje geeft een stuk voorrang, met het oog stelt de stylist het niet meer voor.
 - **Outfitselfies en lookbooks:** een foto per dag, gekoppeld aan wat je droeg, en je outfits gebundeld per thema.
 - **Jouw jaar in kleren:** een jaaroverzicht in kaarten.
+- **Inpakken:** outfits per reisdag op maat van het weer ter plaatse, die zo veel mogelijk dezelfde stukken hergebruiken, en een paklijst zonder dubbels.
+- **3-3-3 Challenge:** negen stukken, tien outfits.
 - **Studio:** de slotmachine met drie rijen en slotjes, en je bewaarde looks.
 - **Back-up** in één zip, met samenvoegen of vervangen bij het terugzetten.
 
 Foto's staan in IndexedDB: 600 px breed (max. 80 KB) plus een voorbeeld van max. 24 KB.
 
-Nog te bouwen: inpaklijst, 3-3-3 Challenge en Supabase.
+Nog te bouwen: Supabase.
 
 ## Online zetten
 
@@ -45,6 +47,7 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `inspo.js`, `inspo-scherm.js` | Inspo-Match: rekenwerk en scherm |
 | `stylist.js` | Soorten, kleuren, stijlen en stylistregels |
 | `vandaag.js`, `studio.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |
+| `koffer.js`, `pak-scherm.js` | Inpakken en 3-3-3: rekenwerk en scherm |
 | `profiel.js`, `jaar.js` | Profiel, selfies, lookbooks en jaaroverzicht |
 | `weer.js`, `inzicht.js` | Weer en berekeningen voor de inzichten |
 | `backup.js` | Back-up als zip |
