@@ -195,6 +195,22 @@ const WDOEL = { winter: 7, herfst: 5, lente: 4.5, zomer: 1.5 };
 /* de, het of meervoud, voor zinnen als "je hemd" en "ze" */
 const MEERVOUD = /^(jeans|sneakers|loafers|ballerina's|bottines|laarzen|pumps|sandalen.*|espadrilles|sportschoenen|juwelen)$/;
 
+/* ---------- Kleurregels ---------- */
+const TONEN = [['lichtblauw', 'blauw', 'denim', 'marine'], ['ecru', 'beige', 'camel', 'taupe', 'bruin'], ['grijs', 'antraciet', 'zwart'], ['salie', 'groen', 'kaki'], ['roze', 'oudroze', 'bordeaux', 'rood'], ['lila', 'paars'], ['geel', 'oker', 'oranje', 'terracotta']];
+export const REGELS = { toon: 'Ton-sur-ton', sandwich: 'Kleurensandwich' };
+/* verschillende tinten van dezelfde kleur, van boven tot onder */
+export function tonSurTon(items) {
+  const l = items.filter(i => ['bovenstuk', 'onderstuk', 'kleedje', 'jas'].includes(i.categorie) && hoofdkleur(i)), ks = uniek(l.map(hoofdkleur)), f = TONEN.find(t => ks.every(k => t.includes(k)));
+  return f && l.length > 1 && ks.length > 1 ? ks.sort((a, b) => f.indexOf(a) - f.indexOf(b)) : null;
+}
+/* schoenen in de kleur van je bovenstuk, laagje, jas of tas, met iets anders ertussen */
+export function sandwich(items) {
+  const s = items.find(i => i.categorie === 'schoenen'), midden = items.find(i => i.categorie === 'onderstuk') || items.find(i => i.categorie === 'kleedje'), k = s && hoofdkleur(s);
+  if (!k || k === 'meerkleurig' || !midden || hoofdkleur(midden) === k) return null;
+  const b = items.find(i => i !== midden && i.categorie === 'bovenstuk' && !soortInfo(i).laag && hoofdkleur(i) === k) || items.find(i => i !== midden && (['bovenstuk', 'jas', 'tas'].includes(i.categorie) || bijGezicht(i) && i.categorie === 'accessoire') && hoofdkleur(i) === k);
+  return b ? { schoen: s, broer: b, midden, kleur: k } : null;
+}
+
 /* ---------- Beoordelen ---------- */
 function kleurScore(items, durf) {
   const zicht = items.filter(i => hoofdkleur(i) && KLEUR[hoofdkleur(i)]);
@@ -247,7 +263,10 @@ function beoordeel(items, ctx) {
   const kern = items.filter(i => i.categorie !== 'accessoire');
   let score = 0;
 
-  const kl = kleurScore(kern, durf);
+  const kl = kleurScore(kern, durf), toon = tonSurTon(items), sw = sandwich(items), regels = [toon && 'toon', sw && 'sandwich'].filter(Boolean);
+  if (toon) { kl.s = Math.max(kl.s, .95); kl.t = ''; redenen.push([1.12, `Ton-sur-ton: ${lijst(toon)} zijn tinten van dezelfde kleur, dat oogt lang en doordacht.`]); }
+  if (sw) { const zelfdeTas = sw.broer.categorie === 'tas'; score += zelfdeTas ? .15 : .55; if (!zelfdeTas) redenen.push([1.08, `Kleurensandwich: je ${sw.schoen.soort} ${MEERVOUD.test(sw.schoen.soort) ? 'herhalen' : 'herhaalt'} het ${sw.kleur} van je ${sw.broer.soort || 'bovenstuk'}, met ${hoofdkleur(sw.midden) || 'een andere kleur'} ertussen.`]); }
+  if (ctx.regel) score += regels.includes(ctx.regel) ? 2.6 : -1.2;
   score += 2.6 * kl.s; if (kl.t) redenen.push([kl.s * 1.1, kl.t]);
 
   let stijl = null;
@@ -316,7 +335,7 @@ function beoordeel(items, ctx) {
 
   /* wat je eerder goed of niet goed vond */
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) score += (ctx.paren[paar(items[i].id, items[j].id)] || 0) * .8;
-  return { score, redenen: redenen.sort((a, b) => b[0] - a[0]).map(r => r[1]), stijl: stijl && stijl.s > .45 ? stijl.k : null, kleur: kl.s };
+  return { score, redenen: redenen.sort((a, b) => b[0] - a[0]).map(r => r[1]), stijl: stijl && stijl.s > .45 ? stijl.k : null, kleur: kl.s, regels };
 }
 /* Meer dan 40% kans op regen telt als regenweer; vanaf 50 km/u windstoten klapt een paraplu om. */
 export const regent = w => w.regen > 40;
@@ -402,7 +421,7 @@ export function maakContext(o = {}) {
     stijlen: (o.stijlen && o.stijlen.length ? o.stijlen : profiel.stijlen).filter(s => STIJLEN[s]),
     kleuren: o.kleuren || [], soorten: o.soorten || [], nietSoorten: o.nietSoorten || [], nietKleuren: o.nietKleuren || [],
     comfort: !!o.comfort || profiel.doelen.includes('comfort'), geenHakken: !!o.geenHakken || profiel.geenHakken,
-    warmte: w ? warmteVoor(w.voelt) : WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, vermijd: o.vermijd || [], metId: o.metId || null };
+    warmte: w ? warmteVoor(w.voelt) : WDOEL[seizoen], dagenGeleden: o.dagenGeleden, paren: o.paren || {}, zaad: o.zaad || 0, vermijd: o.vermijd || [], metId: o.metId || null, regel: REGELS[o.regel] ? o.regel : null };
 }
 
 /* Geeft { outfits, soepel, mist }. soepel = gelegenheid/seizoen losgelaten omdat er anders niets was. */
@@ -467,6 +486,7 @@ function bouw(l, cat, ctx, aantal) {
   stap(kies('tas', cat(l, 'tas')), true);
   const acc = kies('accessoire', cat(l, 'accessoire')); stap(acc, acc.length === 1 && acc[0] === met || vraag('accessoire').length);
   const uit = [], r = rang(set).filter(o => !ctx.vermijd.includes(o.items.map(i => i.id).sort().join()));
+  const volgt = ctx.regel ? r.filter(o => o.regels.includes(ctx.regel)) : []; if (volgt.length) r.splice(0, r.length, ...volgt);
   const kernIds = o => o.items.filter(i => ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie) && i !== met).map(i => i.id);
   /* eerst echt verschillende outfits, daarna aanvullen */
   /* kleine kast: desnoods dezelfde basis met andere schoenen, jas of tas */
@@ -476,7 +496,7 @@ function bouw(l, cat, ctx, aantal) {
     if (max < 2 && met && !kernIds(o).length && uit.length) continue;
     uit.push(o);
   }
-  return uit.map((o, n) => ({ itemIds: o.items.map(i => i.id), score: o.score, stijl: o.stijl, titel: titel(o, ctx), redenen: o.redenen.slice(0, 2), letOp: letOp(o.items, ctx.weer), tip: tipVoor(o.items, { ...ctx, zaad: ctx.zaad + n }, o.stijl) }));
+  return uit.map((o, n) => ({ itemIds: o.items.map(i => i.id), score: o.score, stijl: o.stijl, regels: o.regels, titel: titel(o, ctx), redenen: o.redenen.slice(0, 2), letOp: letOp(o.items, ctx.weer), tip: tipVoor(o.items, { ...ctx, zaad: ctx.zaad + n }, o.stijl) }));
 }
 
 function titel(o, ctx) {
@@ -508,6 +528,15 @@ export function sleutelstukken(kast, opties = {}, max = 3) {
   return uit.filter(x => x.aantal > 0).sort((a, b) => b.aantal - a.aantal).slice(0, max);
 }
 
+/* ---------- Shop je eigen kast: stukken die al lang liggen te wachten ---------- */
+/* dagen(i) = dagen sinds je het laatst droeg, of null als je dat nog nooit noteerde */
+export function vergeten(kast, { seizoen, dagen, zaad = 0, max = 3, vanaf = 45 }) {
+  const l = kast.filter(i => !i.gearchiveerd && i.was !== 'wasmand' && i.categorie !== 'accessoire' && soortInfo(i).f > .5 && (!(i.seizoenen || []).length || i.seizoenen.includes(seizoen)))
+    .map(i => ({ i, d: dagen(i) })).filter(x => x.d == null || x.d >= vanaf).map(x => ({ ...x, r: ruis(x.i.id, zaad) + (x.d == null ? .25 : Math.min(.5, x.d / 400)) })).sort((a, b) => b.r - a.r);
+  const uit = []; for (const x of l) { if (uit.length >= max) break; if (!uit.some(u => u.i.categorie === x.i.categorie)) uit.push(x); }
+  return uit;
+}
+
 /* ---------- Vraag in gewone woorden: "iets chics voor een etentje, geen hakken" ---------- */
 const WOORD = [
   [/^(werk|kantoor|vergadering|meeting|sollicitatie\w*|presentatie|bureau)$/, { gelegenheid: 'werk' }],
@@ -518,6 +547,7 @@ const WOORD = [
   [/^(chic\w*|elegant\w*)$/, { stijl: 'parijs' }], [/^(parij\w*|frans\w*)$/, { stijl: 'parijs' }], [/^(smart|verzorgd\w*|netjes)$/, { stijl: 'smart' }],
   [/^(luxe\w*|luxueu\w*)$/, { stijl: 'luxe' }], [/^(romantisch\w*|vrouwelijk\w*|zacht)$/, { stijl: 'romantisch' }], [/^(boho|bohemien\w*|hippie\w*)$/, { stijl: 'boho' }],
   [/^(stoer\w*|rock\w*|edgy)$/, { stijl: 'stoer' }], [/^(sportie\w*)$/, { stijl: 'sportief' }], [/^(kleurrijk\w*|speels\w*|vrolijk\w*|fleurig\w*)$/, { stijl: 'kleurrijk' }],
+  [/^(ton-sur-ton|tonsurton|monochroom)$/, { regel: 'toon' }], [/^(kleurensandwich|sandwich)$/, { regel: 'sandwich' }],
   [/^(comfortabel\w*|comfy|gemakkelijk\w*|makkelijk\w*)$/, { comfort: true }],
   [/^(koud\w*|vriest|vriezen|winter\w*|sneeuw\w*|ijskoud)$/, { seizoen: 'winter' }], [/^(warm|heet|zomer\w*|zonnig\w*|hitte)$/, { seizoen: 'zomer' }],
   [/^(herfst\w*|fris|frisjes)$/, { seizoen: 'herfst' }], [/^lente\w*$/, { seizoen: 'lente' }],
@@ -544,6 +574,7 @@ export function leesVraag(tekst) {
       if (v.stijl) { r.stijlen.push(v.stijl); zeg(STIJLEN[v.stijl].naam.toLowerCase()); }
       if (v.gelegenheid && !r.gelegenheid) { r.gelegenheid = v.gelegenheid; zeg(v.gelegenheid); }
       if (v.seizoen && !r.seizoen) { r.seizoen = v.seizoen; zeg(v.seizoen); }
+      if (v.regel) { r.regel = v.regel; zeg(REGELS[v.regel].toLowerCase()); }
       if (v.comfort) { r.comfort = r.geenHakken = true; zeg('comfortabel'); }
       break;
     }

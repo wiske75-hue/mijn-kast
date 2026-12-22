@@ -1,12 +1,12 @@
 /* Vandaag: weer, weekplanning, outfit van de dag en de stylist */
 import { S, put } from './store.js';
-import { stelVoor, leesVraag, sleutelstukken, STIJLEN, DOELEN, KLEURTYPES, KLEUREN, KLEUR, GELEGENHEDEN } from './stylist.js';
+import { stelVoor, vergeten, REGELS, seizoenVan, leesVraag, sleutelstukken, STIJLEN, DOELEN, KLEURTYPES, KLEUREN, KLEUR, GELEGENHEDEN } from './stylist.js';
 import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } from './weer.js';
-import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
+import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
 import { profiel, weerOp, stylistOpties, lookVan, voorstelKaart } from './looks.js';
 import { pop, mij } from './minijij.js';
 
-const V = { dag: vandaag(), gel: '', tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null };
+const V = { dag: vandaag(), gel: '', regel: '', shop: 0, tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null };
 const fmt = (k, o) => new Intl.DateTimeFormat('nl-BE', { timeZone: 'UTC', ...o }).format(dagNr(k) * 864e5);
 
 export async function ververs(nu) {
@@ -41,10 +41,15 @@ function held(best) {
 }
 const strook = () => `<div class="chips veeg dagen">${Array.from({ length: 8 }, (_, n) => dagPlus(vandaag(), n - 1)).map(k => { const w = weerOp(k), n = ((S.dagen[k] || {}).outfits || []).length;
   return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${w ? ic(soortWeer(w.code)[0]) + `<small>${w.max}°</small>` : '<small>&nbsp;</small>'}${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
+/* Shop je eigen kast: elke dag drie andere stukken die liggen te wachten */
+function shopKast() {
+  const n = dagNr(V.dag), l = vergeten(items(), { seizoen: seizoenVan(new Date(V.dag + 'T12:00:00')), zaad: n * 31 + V.shop, dagen: i => laatst(i) && laatst(i) >= (i.volgtSinds || '') ? n - dagNr(laatst(i)) : null }).filter(() => items().length >= 8);
+  return l.length ? `<section class="blok"><div class="kop2"><h2>Shop je eigen kast</h2><button class="knop klein" data-act="shop">Andere</button></div><p class="mut klein begrepen">Deze stukken liggen op je te wachten. Tik en ik maak er een outfit mee.</p><div class="lijst">${l.map(({ i, d }) => `<button class="regel" data-act="style" data-id="${h(i.id)}">${beeld(i)}<span><b>${h(i.naam)}</b><small>${d == null ? 'Nog niet genoteerd dat je dit droeg' : `Al ${Math.round(d / 7)} weken niet gedragen`}</small></span>${ic('rechts')}</button>`).join('')}</div></section>` : '';
+}
 function stylist() {
   if (V.dag < vandaag()) return ['', null];
-  const p = profiel(), q = V.vraag, extra = { gelegenheid: V.gel || null, zaad: V.zaad, vermijd: V.gezien };
-  if (q) { Object.assign(extra, { stijlen: q.stijlen, kleuren: q.kleuren, soorten: q.soorten, nietSoorten: q.nietSoorten, nietKleuren: q.nietKleuren, comfort: q.comfort, geenHakken: q.geenHakken }); if (q.gelegenheid) extra.gelegenheid = q.gelegenheid; if (q.seizoen) { extra.seizoen = q.seizoen; extra.weer = null; } }
+  const p = profiel(), q = V.vraag, extra = { gelegenheid: V.gel || null, regel: V.regel || null, zaad: V.zaad, vermijd: V.gezien };
+  if (q) { Object.assign(extra, { stijlen: q.stijlen, kleuren: q.kleuren, soorten: q.soorten, nietSoorten: q.nietSoorten, nietKleuren: q.nietKleuren, comfort: q.comfort, geenHakken: q.geenHakken }); if (q.regel) extra.regel = q.regel; if (q.gelegenheid) extra.gelegenheid = q.gelegenheid; if (q.seizoen) { extra.seizoen = q.seizoen; extra.weer = null; } }
   const o = stylistOpties(V.dag, extra); let r = stelVoor(items(), o, 3);
   if (!r.outfits.length && V.gezien.length) { V.gezien = []; r = stelVoor(items(), { ...o, vermijd: [] }, 3); }
   V.laatst = r.outfits.map(x => [...x.itemIds].sort().join());
@@ -53,9 +58,11 @@ function stylist() {
     ${p.stijlen.length ? '' : '<div class="balk"><span>Vertel me welke stijl je zoekt, dan worden mijn voorstellen veel persoonlijker.</span><button class="knop" data-act="stijl">Kies</button></div>'}
     <form id="vraagform" class="zoek"><label><input id="svraag" maxlength="140" autocomplete="off" enterkeyhint="search" aria-label="Wat zoek je?" placeholder="Bv. etentje, stoer, geen hakken" value="${h(V.tekst)}"></label><button class="rond" aria-label="Vraag de stylist">${ic('zoek')}</button></form>
     ${q ? `<p class="mut klein begrepen">${q.begrepen.length ? 'Ik zoek: ' + h(q.begrepen.join(' · ')) : 'Dat begrijp ik nog niet. Probeer een gelegenheid, stijl, kleur of kledingstuk.'} <button data-act="vraag-weg">Wissen</button></p>` : ''}
-    <div class="chips veeg">${GELEGENHEDEN.map(g => chipje('gel', 'gel', g, hoofd(g), (q && q.gelegenheid || V.gel) === g)).join('')}</div>
+    <div class="chips veeg">${GELEGENHEDEN.map(g => chipje('gel', 'gel', g, hoofd(g), (q && q.gelegenheid || V.gel) === g)).join('')}${Object.entries(REGELS).map(([k, t]) => chipje('regel', 'regel', k, t, extra.regel === k)).join('')}</div>
+    ${extra.regel ? `<p class="mut klein begrepen">${r.outfits.length && !r.outfits[0].regels.includes(extra.regel) ? `Een ${REGELS[extra.regel].toLowerCase()} lukt niet met wat nu schoon is en past. Dit komt in de buurt.` : extra.regel === 'toon' ? 'Verschillende tinten van dezelfde kleur, van boven tot onder.' : 'Je schoenen herhalen de kleur van je bovenstuk of jas, met iets anders ertussen.'}</p>` : ''}
     ${r.outfits.length ? `${r.soepel ? `<p class="mut klein begrepen">Er is te weinig aangeduid voor ${r.soepel === 1 && o.gelegenheid ? `“${h(o.gelegenheid)}”` : 'dit seizoen'}, dus ik keek ook naar andere stukken.</p>` : ''}<div class="voorstellen">${r.outfits.map((x, n) => voorstelKaart(x, V.dag, n)).join('')}</div><button class="knop breed" data-act="anders">${ic('dobbel')}Andere ideeën</button>`
       : `<div class="leeg"><h3>Nog geen outfit</h3><p class="mut">${r.mist && r.mist.length ? `Ik mis nog ${h(r.mist.join(' en '))} dat past en schoon is.` : 'Ik vind niets dat bij je vraag past. Probeer minder voorwaarden.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></div>`}</section>
+    ${shopKast()}
     ${mis.length ? `<section class="blok"><h2>Dit maakt je kast sterker</h2><div class="lijst">${mis.map(m => `<div class="regel"><span class="kleurbol" style="background:${KLEUR[m.kleur].hex}"></span><span><b>${h(hoofd(m.soort))} in ${m.kleur}</b><small>${h(STIJLEN[m.stijl].naam)} · past bij ${m.aantal} ${m.aantal === 1 ? 'stuk' : 'stukken'} die je al hebt</small></span></div>`).join('')}</div></section>` : ''}`, r.outfits[0]];
 }
 export function toonVandaag() {
@@ -97,6 +104,7 @@ export const acties = {
   'outfit-nr': d => { V.nr = +d.v; V.pas = null; app.toon(); }, 'pas-weg': () => { V.pas = null; app.toon(); },
   dag: d => { V.dag = d.v; V.nr = 0; V.pas = null; V.vast = d.v !== vandaag(); V.gezien = []; app.toon(); }, plaats: toonPlaats, 'weer-nu': () => ververs(true), stijl: toonStijl,
   gel: d => { V.gel = V.gel === d.v ? '' : d.v; if (V.vraag) V.vraag.gelegenheid = undefined; V.gezien = []; app.toon(); },
+  regel: d => { V.regel = (V.vraag && V.vraag.regel || V.regel) === d.v ? '' : d.v; if (V.vraag) V.vraag.regel = undefined; V.gezien = []; app.toon(); }, shop: () => { V.shop++; const y = scrollY; app.toon(); scrollTo(0, y); },
   'vraag-weg': () => vraagStylist(''), anders: () => { V.zaad++; V.gezien.push(...(V.laatst || [])); app.toon(); },
   'plaats-kies': d => zetPlaats(gevonden[+d.v]),
   hier: () => new Promise(r => { if (!navigator.geolocation) { toast('Je toestel geeft geen locatie door. Zoek je gemeente.'); return r(); } toast('Locatie zoeken…', null, null, 15000); navigator.geolocation.getCurrentPosition(p => r(veilig(zetPlaats)({ naam: 'Mijn omgeving', lat: rond(p.coords.latitude), lon: rond(p.coords.longitude) })), () => { toast('Locatie niet beschikbaar. Zoek je gemeente.'); r(); }, { timeout: 12000, maximumAge: 36e5 }); }),

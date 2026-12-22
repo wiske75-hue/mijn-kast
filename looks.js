@@ -1,6 +1,6 @@
 /* Outfits tonen, als look bewaren en aan een dag hangen. Gedeeld door Vandaag, de studio en de detailpagina. */
 import { S, put, del, putAlle } from './store.js';
-import { stelVoor, seizoenVan, paarGewichten, LEEG_PROFIEL, soortInfo } from './stylist.js';
+import { stelVoor, REGELS, seizoenVan, paarGewichten, LEEG_PROFIEL, soortInfo } from './stylist.js';
 import { $, h, hoofd, ic, nieuwId, vandaag, dagNr, laatst, items, beeld, toast, veilig, open, dicht, blad, app, datum } from './hulp.js';
 import { pop } from './minijij.js';
 
@@ -69,7 +69,7 @@ async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { 
 export function voorstelKaart(o, dag, n) {
   const ids = h(o.itemIds.join()), v = dag > vandaag(), vast = !!lookVan(o.itemIds);
   return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button><button class="hart links" data-act="pas" data-ids="${ids}" data-dag="${dag}" aria-label="Laat Mini-Jij dit passen">${ic('mij')}</button></div>
-    <h3>${h(o.titel)}</h3>${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
+    <h3>${h(o.titel)}</h3>${(o.regels || []).length ? `<div class="regels">${o.regels.map(r => `<span>${REGELS[r]}</span>`).join('')}</div>` : ''}${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
     <div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-ids="${ids}" data-dag="${dag}">${v ? 'Plan in' : 'Dit draag ik'}</button><button class="knop smal" data-act="niks" data-ids="${ids}">Niet mijn smaak</button></div></article>`;
 }
 export function styleDit(id, zaad = 0) {

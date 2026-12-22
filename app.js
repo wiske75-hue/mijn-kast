@@ -5,7 +5,8 @@ import { knipUit, stopKnip } from './knip.js';
 import { maakBackup, leesBackup } from './backup.js';
 import { meetTinten, acties as aMij } from './minijij.js';
 import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
-import { toonStudio, naarStudio, acties as aStudio } from './studio.js';
+import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
+import { toonStudio, naarStudio, inInspo, acties as aStudio } from './studio.js';
 import { inzichten, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, acties as aLooks } from './looks.js';
 import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, isBewaard } from './hulp.js';
@@ -264,7 +265,8 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 const A = {
-  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij,
+  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo,
+  'in-foto': () => kiesBestand({ accept: 'image/*' }, l => nieuweInspo(l[0])),
   pas: async d => { pasAan(d.ids.split(','), d.dag); if (blad.open) await dicht(true); A.tab({ v: 'vandaag' }); },
   'hart-studio': d => wisselLook(d.ids.split(',')),
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
@@ -300,6 +302,7 @@ document.addEventListener('input', e => {
   if (t.id === 'zoek') { st.zoek = t.value; rooster(); }
   else if (F && t.form && t.form.id === 'form') { F.vuil = true; if (t.name === 'zoom') { F.stand.zoom = +t.value; F.verf(); } else if (t.name === 'prijs') F.prijs = t.value; else if (t.name) F.i[t.name] = t.value; }
 });
+document.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(f => f.type.startsWith('image/')); if (f && tab === 'outfits' && inInspo() && !blad.open) { e.preventDefault(); veilig(nieuweInspo)(f); } });
 document.addEventListener('change', e => {
   const t = e.target, q = t.dataset.q; if (!q || !Q) return; const x = qVan(+t.closest('.bulk').dataset.n);
   if (q === 'kleur') x.i.kleuren = t.value ? [t.value] : [];

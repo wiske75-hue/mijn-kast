@@ -44,7 +44,7 @@ export async function leesZip(blob) {
 
 export async function maakBackup() {
   const docs = await alleDocs(), bestanden = [], meta = [];
-  const nodig = new Set(docs.filter(d => d.kind === 'items' && !d.del).map(d => d.data.fotoId));
+  const nodig = new Set(docs.filter(d => ['items', 'inspo'].includes(d.kind) && !d.del).map(d => d.data.fotoId));
   for (const id of await fotoIds()) {
     if (!nodig.has(id)) continue;
     const f = await foto(id), ext = b => ({ 'image/jpeg': 'jpg', 'image/png': 'png' })[b.type] || 'webp', groot = `fotos/${id}.${ext(f.groot)}`, klein = `fotos/${id}-klein.${ext(f.klein)}`;

@@ -112,3 +112,31 @@ export function kiesTinten(groepen, namen) {
   const een = namen[0] ? bij(namen[0]) : (groepen[0] || [])[0], twee = namen[1] ? bij(namen[1], een) : (groepen.find(g => g[0] !== een && kleurAfstand(g[0], een) > 18) || [])[0];
   return [een, twee];
 }
+export function kleurNaam(x) { const p = lab(vanHex(x)); return PAL.reduce((a, [n, l]) => { const d = afst(p, l); return d < a[1] ? [n, d] : a; }, ['', 1e9])[0]; }
+
+/* ---------- Inspiratiefoto ---------- */
+/* volledig bewaren (niet bijsnijden), in dezelfde lichte maten */
+export async function maakInspo(id, bron) {
+  const schaal = (b, h) => { const f = Math.min(1, b / bron.width, h / bron.height), c = doek(Math.max(1, Math.round(bron.width * f)), Math.max(1, Math.round(bron.height * f))), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bron, 0, 0, c.width, c.height); return c; };
+  const [groot, klein] = await Promise.all([lichter(schaal(720, 1080), 110 * 1024, false), lichter(schaal(270, 400), 24 * 1024, false)]);
+  return { id, groot, klein, uitgeknipt: false };
+}
+/* pixels die vanaf de rand vloeiend doorlopen, zijn achtergrond. d = RGBA, → [r,g,b] van wat overblijft */
+export function zonderAchtergrond(d, b, h) {
+  const l = Array.from({ length: b * h }, (_, i) => lab([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]])), weg = new Uint8Array(b * h), rij = [];
+  /* enkel vanaf boven- en zijranden: onderaan loopt de outfit vaak uit beeld */
+  for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) if (y === 0 || (x === 0 || x === b - 1) && y < h * .85) { weg[y * b + x] = 1; rij.push([y * b + x, y * b + x]); }
+  while (rij.length) { const [i, bron] = rij.pop(), x = i % b, y = (i - x) / b; for (const [p, q] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const j = q * b + p; if (p < 0 || q < 0 || p >= b || q >= h || weg[j] || afst(l[i], l[j]) > 5 || afst(l[bron], l[j]) > 16) continue; weg[j] = 1; rij.push([j, bron]); } }
+  const uit = []; for (let i = 0; i < b * h; i++) if (!weg[i]) uit.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  return uit;
+}
+const punten = (bron, b, h, ...uit) => { const c = doek(b, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bron, ...uit, 0, 0, b, h); return g.getImageData(0, 0, b, h).data; };
+export function kleurenVanInspo(bron) {
+  const b = 60, h = Math.max(20, Math.min(120, Math.round(60 * bron.height / bron.width))), d = punten(bron, b, h, 0, 0, bron.width, bron.height), px = zonderAchtergrond(d, b, h);
+  return groepeer(px.length > b * h * .08 ? px : Array.from({ length: b * h }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]));
+}
+/* de kleur rond een punt; x en y als deel van de foto */
+export function kleurOp(bron, x, y) {
+  const r = Math.max(3, bron.width * .035), d = punten(bron, 14, 14, Math.max(0, Math.min(bron.width - 2 * r, x * bron.width - r)), Math.max(0, Math.min(bron.height - 2 * r, y * bron.height - r)), 2 * r, 2 * r);
+  return groepeer(Array.from({ length: 196 }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]))[0][0];
+}
