@@ -36,11 +36,11 @@ export const lookVan = ids => Object.values(S.looks).find(l => sleutel(l.stukken
 export function lookNaam(ids) {
   const l = ids.map(id => S.items[id]).filter(Boolean), v = c => l.find(i => i.categorie === c && !soortInfo(i).laag), n = i => i.soort || i.naam.toLowerCase();
   const a = v('kleedje') || v('bovenstuk'), b = a && a.categorie === 'kleedje' ? v('schoenen') : v('onderstuk');
-  return hoofd([a, b].filter(Boolean).map(n).join(' met ')) || 'Mijn look';
+  return hoofd([a, b].filter(Boolean).map(n).join(' met ')) || 'Mijn outfit';
 }
 export async function wisselLook(ids) {
   const l = lookVan(ids), mid = 'look-' + sleutel(ids).slice(0, 200);
-  if (l) { await del('looks', l.id); app.toon(); toast('Look verwijderd', 'Ongedaan maken', veilig(async () => { await put('looks', l.id, l); app.toon(); })); return false; }
+  if (l) { await del('looks', l.id); app.toon(); toast('Outfit niet meer bewaard', 'Ongedaan maken', veilig(async () => { await put('looks', l.id, l); app.toon(); })); return false; }
   const its = ids.map(id => S.items[id]).filter(Boolean), kern = its.filter(i => i.categorie !== 'accessoire' && i.categorie !== 'tas');
   const deel = k => { const s = (kern[0] || {})[k] || []; return s.filter(x => kern.every(i => !(i[k] || []).length || i[k].includes(x))); };
   const n = { id: nieuwId(), naam: lookNaam(ids), achtergrond: ['lila', 'pist', 'boter', 'perzik', 'roze', 'lucht'][Object.keys(S.looks).length % 6], stijlen: deel('stijlen'), seizoenen: deel('seizoenen'), stukken: plaats(ids), gemaakt: vandaag() };
@@ -55,7 +55,7 @@ export function toonLook(id) {
     <label class="veld"><span>Inplannen op</span><input id="lookdag" name="lookdag" autocomplete="off" type="date" min="${vandaag()}"></label>
     ${app.boekChips(id)}
     <div class="lijst">${ids.map(x => `<button class="regel" data-act="open" data-id="${h(x)}">${beeld(S.items[x])}<span><b>${h(S.items[x].naam)}</b><small>${S.items[x].was === 'wasmand' ? 'In de was' : h(S.items[x].merk || hoofd(S.items[x].soort))}</small></span></button>`).join('')}</div>
-    <button class="knop rood" data-act="look-weg" data-ids="${h(l.stukken.map(s => s.itemId).join())}">Look verwijderen</button>`);
+    <button class="knop rood" data-act="look-weg" data-ids="${h(l.stukken.map(s => s.itemId).join())}">Outfit verwijderen</button>`);
   $('#looknaam').onchange = veilig(async e => { const n = e.target.value.trim(); if (!n || !S.looks[id]) return; await put('looks', id, { ...S.looks[id], naam: n }); app.toon(); const t = $('.bkop h2', blad); if (t) t.textContent = n; });
   $('#lookdag').onchange = veilig(async e => { const d = e.target.value; if (!d || d < vandaag()) return; await hang(d, ids, id, false); app.toon(); toast(`Ingepland op ${datum(d)}`); });
 }
@@ -76,23 +76,23 @@ async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { 
 /* ---------- Kaart met een voorstel ---------- */
 export function voorstelKaart(o, dag, n) {
   const ids = h(o.itemIds.join()), v = dag > vandaag(), vast = !!lookVan(o.itemIds);
-  return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button><button class="hart links" data-act="pas" data-ids="${ids}" data-dag="${dag}" aria-label="Laat Mini-Jij dit passen">${ic('mij')}</button></div>
+  return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Outfit niet meer bewaren' : 'Outfit bewaren'}">${ic('hart')}</button><button class="hart links" data-act="pas" data-ids="${ids}" data-dag="${dag}" aria-label="Laat Mini-Jij dit passen">${ic('mij')}</button></div>
     <h3>${h(o.titel)}</h3>${(o.regels || []).length ? `<div class="regels">${o.regels.map(r => `<span>${REGELS[r]}</span>`).join('')}</div>` : ''}${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
-    <div class="rij"><button class="knop blush" data-act="draag-outfit" data-ids="${ids}" data-dag="${dag}">${v ? 'Plan in' : 'Dit draag ik'}</button><button class="knop smal" data-act="niks" data-ids="${ids}">Niet mijn smaak</button></div></article>`;
+    <div class="rij"><button class="knop blush" data-act="draag-outfit" data-ids="${ids}" data-dag="${dag}">${v ? 'Plan in' : 'Dit draag ik vandaag'}</button><button class="knop smal" data-act="niks" data-ids="${ids}">Niet mijn smaak</button></div></article>`;
 }
 export function styleDit(id, zaad = 0) {
   const i = S.items[id], dag = vandaag(), r = stelVoor(items(), stylistOpties(dag, { metId: id, zaad, vermijd: zaad ? gezien : [] }), 3); if (!zaad) gezien = [];
   gezien.push(...r.outfits.map(o => sleutel(o.itemIds)));
-  open(`Style: ${i.naam}`, r.outfits.length ? `<div class="voorstellen onder-elkaar">${r.outfits.map((o, n) => voorstelKaart(o, dag, n)).join('')}</div><button class="knop" data-act="style" data-id="${h(id)}" data-zaad="${zaad + 1}">${ic('dobbel')}Andere ideeën</button>` : '<p class="mut">Ik vind geen (nieuwe) combinatie met schone stukken. Voeg meer kledingstukken toe of kijk of er iets in de was zit.</p>');
+  open(`Outfits met ${i.naam}`, r.outfits.length ? `<div class="voorstellen onder-elkaar">${r.outfits.map((o, n) => voorstelKaart(o, dag, n)).join('')}</div><button class="knop" data-act="style" data-id="${h(id)}" data-zaad="${zaad + 1}">${ic('dobbel')}Andere ideeën</button>` : '<p class="mut">Ik vind geen (nieuwe) combinatie met schone stukken. Voeg meer kledingstukken toe of kijk of er iets in de was zit.</p>');
 }
 let gezien = [];
 const ids = d => d.ids.split(',').filter(Boolean);
 export const acties = {
   look: d => toonLook(d.id), style: d => styleDit(d.id, +d.zaad || 0),
-  hart: async (d, b) => { const aan = await wisselLook(ids(d)); if (b.isConnected) { b.setAttribute('aria-pressed', aan); b.setAttribute('aria-label', aan ? 'Look verwijderen' : 'Als look bewaren'); } },
+  hart: async (d, b) => { const aan = await wisselLook(ids(d)); if (b.isConnected) { b.setAttribute('aria-pressed', aan); b.setAttribute('aria-label', aan ? 'Outfit niet meer bewaren' : 'Outfit bewaren'); } },
   'look-weg': async d => { await dicht(true); if (lookVan(ids(d))) await wisselLook(ids(d)); },
   'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v, d.via); if (blad.open) await dicht(true); app.toon(); if (app.tab() === 'vandaag') scrollTo(0, 0); vier(dag); if (v) return toast(`Ingepland op ${datum(dag)}`); geefSticker(d.via); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
-  niks: async d => { await put('meningen', 'look-' + sleutel(ids(d)).slice(0, 200), { itemIds: ids(d), goed: false }); if (blad.open) await dicht(true); app.toon(); toast('Begrepen, dat stel ik minder voor'); },
+  niks: async d => { const k = 'look-' + sleutel(ids(d)).slice(0, 200), oud = S.meningen[k]; await put('meningen', k, { itemIds: ids(d), goed: false }); if (blad.open) await dicht(true); app.toon(); toast('Begrepen, dat stel ik minder voor', 'Ongedaan maken', veilig(async () => { await (oud ? put('meningen', k, oud) : del('meningen', k)); app.toon(); })); },
   'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) vier(d.dag), geefSticker(), toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
   'o-weg': async d => { const oud = S.dagen[d.dag]; await wijzigDag(d.dag, l => l.filter(o => o.id !== d.id)); toast('Outfit verwijderd', 'Ongedaan maken', veilig(async () => { await put('dagen', d.dag, oud); app.toon(); })); },
   'o-was': async d => {

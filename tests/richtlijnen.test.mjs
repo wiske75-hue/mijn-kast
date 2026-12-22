@@ -41,3 +41,9 @@ test('ruimte komt uit een vaste trap', () => {
   }
   assert.deepEqual(mis, []);
 });
+
+test('een knop zegt los gelezen wat ze doet, en een outfit heet outfit', () => {
+  const vaag = zoek(/>(Weg|Andere|Nieuw|Nieuwe|Opnieuw|Kies|Bekijk|Bewaar|Toevoegen|OK)<\/button>/g).concat(zoek(/\}(Andere|Nieuw)<\/button>/g));
+  assert.deepEqual(vaag.map(([f, t]) => `${f}: ${t}`), []);
+  assert.deepEqual(zoek(/(Look verwijder|Als look|Bewaar look|Mijn looks?\b|Deze look|eerste look\b)/g).map(([f, t]) => `${f}: ${t}`), []);
+});

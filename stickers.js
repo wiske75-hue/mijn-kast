@@ -31,7 +31,7 @@ export function verdiend({ items, dagen, capsules = [], koffers = [] }, nu) {
   const ken = Object.fromEntries(items.map(i => [i.id, i])), l = gedragenDagen(dagen, ken, nu), alle = l.flatMap(d => d.outfits), uit = {}, keer = {}, vorig = {};
   if (l.length) uit.eerste = 'Je eerste outfit staat genoteerd.';
   if (alle.some(o => o.via === 'verras')) uit.verras = 'Je liet je verrassen en droeg het ook.';
-  if (alle.some(o => o.via === 'inspo')) uit.inspo = 'Zelfde look, maar dan uit je eigen kast.';
+  if (alle.some(o => o.via === 'inspo')) uit.inspo = 'Dezelfde outfit, maar dan uit je eigen kast.';
   const toon = alle.map(o => tonSurTon(o.itemIds.map(id => ken[id]))).find(Boolean); if (toon) uit.toon = `Van ${toon[0]} tot ${toon.at(-1)}.`;
   for (const d of l) for (const id of d.ids) {
     const i = ken[id], start = Math.max(vorig[id] ?? (i.gemaakt ? nr(i.gemaakt) : d.n), i.volgtSinds ? nr(i.volgtSinds) : 0);

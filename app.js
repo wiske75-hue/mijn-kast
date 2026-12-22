@@ -48,7 +48,8 @@ function catKnoppen() {
 const klein = () => !!(S.settings.app || {}).klein, SORT = { nieuw: 'nieuwste eerst', naam: 'op naam', meest: 'meest gedragen eerst', minst: 'langst niet gedragen eerst', kost: 'hoogste kost per keer eerst' };
 function rooster() {
   const l = gefilterd(), was = items().filter(i => i.was === 'wasmand' && !i.gearchiveerd).length, el = $('#rooster'); if (!el) return;
-  $('#telling').textContent = `${l.length} ${l.length === 1 ? 'stuk' : 'stuks'}${l.length > 1 ? ', ' + SORT[st.sorteer] : ''}`;
+  const tot = items().filter(i => !i.gearchiveerd).length, deel = st.cat !== 'archief' && l.length < tot;
+  $('#telling').textContent = `${l.length}${deel ? ` van ${tot}` : ''} ${(deel ? tot : l.length) === 1 ? 'stuk' : 'stuks'}${l.length > 1 ? ', ' + SORT[st.sorteer] : ''}`;
   el.innerHTML = (st.f.was === 'wasmand' && was ? `<div class="balk"><span>${was} ${was === 1 ? 'stuk' : 'stuks'} in de wasmand</span><button class="knop" data-act="gewassen">Alles is schoon</button></div>` : '')
     + (l.length ? `<div class="rooster${klein() ? ' dicht' : ''}">${l.map(kaartje).join('')}</div>` : `<div class="leeg"><h2>Niets gevonden</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Je archief is leeg.' : 'Probeer een ander zoekwoord of minder filters.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
   beelden(el);
@@ -69,7 +70,7 @@ function toonKast() {
   scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" name="zoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek op naam, merk of kleur…" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
     <div class="cats">${catKnoppen()}</div>${actief()}
     <div class="telrij"><p class="mut" id="telling" role="status"></p><button data-act="dichtheid" aria-pressed="${klein()}" aria-label="Kleine foto’s">${ic(klein() ? 'vakken2' : 'vakken3')}</button></div>
-    <div id="rooster"></div>${oud ? '<div class="balk onderaan"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Bewaar</button></div>' : ''}<button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
+    <div id="rooster"></div>${oud ? '<div class="balk onderaan"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Back-up maken</button></div>' : ''}<button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
   beelden($('.cats', scherm)); rooster();
 }
 /* Het adres volgt waar je bent, zodat de terugknop, herladen en een bladwijzer doen wat je verwacht. */
@@ -106,8 +107,8 @@ function toonStuk(id) {
   const i = S.items[id]; if (!i) return dicht(true);
   const k = kostPerKeer(i), l = laatst(i), net = lijktOpStuk(metTint(i), items().map(metTint)).map(x => S.items[x]), feit = (l, k = '') => { const t = l.filter(Boolean).join(' · '); return t ? `<p${k ? ` class="${k}"` : ''}>${h(t)}</p>` : ''; };
   open(i.naam, `<div class="fotovlak">${beeld(i, i.verborgen ? 'Verborgen voor de stylist' : i.was === 'wasmand' ? 'In de was' : langNiet(i) ? 'Lang niet gedragen' : '', 'groot')}${hartje(i)}<button class="hart links" data-act="verberg" data-id="${h(id)}" aria-pressed="${!!i.verborgen}" aria-label="Verbergen voor de stylist">${ic(i.verborgen ? 'oogdicht' : 'oog')}</button></div>
-    <button class="knop breed ${draagtVandaag(i) ? 'aan' : 'hoofd'}" data-act="draag" data-id="${h(id)}" aria-pressed="${draagtVandaag(i)}">${draagtVandaag(i) ? ic('vink') + 'Vandaag gedragen' : 'Gedragen vandaag'}</button>
-    <div class="rij">${i.gearchiveerd ? '' : `<button class="knop" data-act="style" data-id="${h(id)}">${ic('dobbel')}Style dit stuk</button>`}<button class="knop" data-act="was" data-id="${h(id)}">${i.was === 'wasmand' ? 'Weer schoon' : 'In de wasmand'}</button></div>
+    <button class="knop breed ${draagtVandaag(i) ? 'aan' : 'hoofd'}" data-act="draag" data-id="${h(id)}" aria-pressed="${draagtVandaag(i)}">${draagtVandaag(i) ? ic('vink') + 'Vandaag gedragen' : 'Dit draag ik vandaag'}</button>
+    <div class="rij">${i.gearchiveerd ? '' : `<button class="knop" data-act="style" data-id="${h(id)}">${ic('dobbel')}Outfit maken</button>`}<button class="knop" data-act="was" data-id="${h(id)}">${i.was === 'wasmand' ? 'Weer schoon' : 'In de wasmand'}</button></div>
     <div class="cijfers"><div><b>${keer(i)}×</b><span>gedragen</span></div><div><b>${k == null ? '–' : euro(k)}</b><span>per keer</span></div><div><b>${i.prijsCent == null ? '–' : euro(i.prijsCent)}</b><span>gekocht</span></div></div>
     <div class="feiten">${feit([hoofd(i.soort) || CATS[i.categorie], i.merk, (i.kleuren || []).join(' en '), i.patroon !== 'effen' && i.patroon, i.materiaal, i.pasvorm && `pasvorm ${i.pasvorm}`], 'eerst')}${feit([(i.seizoenen || []).length === 4 ? 'Het hele jaar' : hoofd((i.seizoenen || []).join(', ')), (i.gelegenheden || []).join(', '), (i.stijlen || []).filter(s => STIJLEN[s]).map(s => STIJLEN[s].naam).join(', ')])}${feit([i.regenbestendig && 'Kan tegen regen', i.kap && (i.regenbestendig ? 'heeft een kap' : 'Heeft een kap')])}${feit([l && `Laatst gedragen: ${l === vandaag() ? 'vandaag' : datum(l)}`, i.gekochtOp && `gekocht op ${datum(i.gekochtOp)}`])}${i.notitie ? `<p class="notitie">${h(i.notitie)}</p>` : ''}</div>
     ${net.length ? `<section class="lijkt"><h3>Lijkt hierop</h3><div class="vakkeuzes">${net.map(x => `<button data-act="open" data-id="${h(x.id)}" aria-label="${h(x.naam)}">${beeld(x)}</button>`).join('')}</div></section>` : ''}
@@ -287,7 +288,7 @@ async function backup() {
   if (bkBezig) return; bkBezig = true; toast('Back-up wordt gemaakt…', null, null, 60000);
   try {
     const z = await maakBackup(), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `mijn-kast-${vandaag()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    await put('settings', 'app', { ...(S.settings.app || {}), backup: Date.now() }); toon(); toast('Back-up staat bij je downloads');
+    await put('settings', 'app', { ...(S.settings.app || {}), backup: Date.now() }); toon(); toast('Back-up gemaakt. Kijk even of hij bij je downloads staat.', null, null, 5000);
   } finally { bkBezig = false; }
 }
 async function terugzetten(bestand) {

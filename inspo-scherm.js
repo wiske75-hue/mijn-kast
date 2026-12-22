@@ -73,8 +73,8 @@ function stukRij(r, n, d) {
 function gemis(m) {
   if (!m.rijen.length) return '';
   const l = m.mist.filter(r => !r.zoek.keus).map(r => omschrijf(r.zoek)), mv = l.length === 1 && !/^een /.test(l[0]);
-  if (!l.length) return '<p class="gemisin vol"><b>Je hebt alles in huis!</b> Deze look hangt gewoon al in je kast.</p>';
-  if (l.length === 1 && m.rijen.length > 1) return `<p class="gemisin"><b>Nog één stuk</b>${h(hoofd(l[0]))} ${mv ? 'zouden' : 'zou'} de look helemaal compleet maken.</p>`;
+  if (!l.length) return '<p class="gemisin vol"><b>Je hebt alles in huis!</b> Deze outfit hangt al in je kast.</p>';
+  if (l.length === 1 && m.rijen.length > 1) return `<p class="gemisin"><b>Nog één stuk</b>${h(hoofd(l[0]))} ${mv ? 'zouden' : 'zou'} de outfit compleet maken.</p>`;
   return l.length === m.rijen.length ? `<p class="gemisin"><b>Dit ligt nog ver van je kast</b>Ik vind geen goede match voor ${h(en(l))}.</p>` : `<p class="gemisin"><b>Nog ${l.length} stukken</b>Je mist ${h(en(l))}.</p>`;
 }
 export function toonInspo(kop) {
@@ -85,7 +85,7 @@ export function toonInspo(kop) {
   scherm.innerHTML = `${kop}<section class="slot inspo"><div class="splits"><div class="helft"><p>Inspiratie</p><div class="inspofoto${leest ? ' leest' : ''}"><div id="prik"><img id="inspobeeld" alt="Je inspiratiefoto" draggable="false">${d.stukken.map((s, n) => s.punt ? `<button class="punt${n === I.actief ? ' aan' : ''}" data-n="${n}" aria-label="${h(naam(s))}: versleep of gebruik de pijltjes" style="left:${s.punt[0] * 100}%;top:${s.punt[1] * 100}%;--k:${h(s.kleur)}">${ic(s.soort || icoonGroep(groepVan(s)))}</button>` : '').join('')}</div></div></div>
     <div class="helft"><p>Jouw versie</p><div class="spiegel">${pop(ids, {})}<p class="procent${m.procent >= 80 ? ' top' : ''}">${leest ? 'Even kijken…' : m.rijen.length ? `${m.procent}% match` : 'Tik op de foto'}</p></div></div></div>
     ${leest ? '<p class="mut klein midden" role="status">Ik zoek de kledingstukken op je foto. De eerste keer duurt dat iets langer.</p>' : `<p class="mut klein midden">${m.rijen.length ? 'Versleep een bolletje als het niet juist ligt, of tik op een stuk dat ik miste.' : 'Tik op elk kledingstuk dat je wil namaken.'}</p>`}
-    ${ids.length ? `<div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-via="inspo" data-ids="${x}">Dit wordt het</button><button class="knop hartknop" data-act="hart" data-ids="${x}" aria-pressed="${vast}">${ic('hart')}${vast ? 'Bewaard' : 'Bewaar'}</button></div>` : ''}
+    ${ids.length ? `<div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-via="inspo" data-ids="${x}">Dit wordt het</button><button class="knop hartknop" data-act="hart" data-ids="${x}" aria-pressed="${vast}">${ic('hart')}${vast ? 'Bewaard' : 'Bewaren'}</button></div>` : ''}
     ${m.rijen.length ? `<div class="zoekstukken">${m.rijen.map((r, n) => stukRij(r, n, d)).join('')}</div>` : ''}
     ${leest ? '' : `<fieldset class="veld"><legend>${m.rijen.length ? 'Nog iets toevoegen' : 'Of kies wat je ziet'}</legend><div class="chips veeg">${over.map(([k, [t]]) => `<button class="chip" data-act="in-bij" data-v="${k}">${ic(icoonGroep(k))}${t}</button>`).join('')}</div></fieldset>${m.rijen.length ? '' : '<button class="knop" data-act="in-lees">Zoek de stukken voor mij</button>'}`}
     ${gemis(m)}

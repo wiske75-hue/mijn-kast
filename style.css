@@ -311,7 +311,7 @@ dialog #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 /* slotmachine */
 .rolt .tegel .beeld{filter:blur(1.6px)}.baanvak.klik{animation:klik .22s var(--uit)}@keyframes klik{0%{transform:scale(.965)}50%{transform:scale(1.018)}}.baanvak.klik::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--kaart);animation:weg .25s ease-out both;pointer-events:none}@keyframes weg{to{opacity:0}}
 .slotje.dichtklap svg{animation:dichtklap .28s var(--uit)}@keyframes dichtklap{0%{transform:translateY(-7px) rotate(-18deg)}55%{transform:translateY(2px) scale(1.18,.86)}}.slotje.openklap svg{animation:openklap .28s var(--uit)}@keyframes openklap{40%{transform:translateY(-5px) rotate(12deg)}}
-.podium.klein{transition:box-shadow .2s ease}.podium.klein.goud{box-shadow:0 0 0 3px light-dark(#e2b04a,#d9a63f),0 0 26px 2px light-dark(rgba(233,180,70,.6),rgba(233,180,70,.4))}.goud .punten .vol{background:light-dark(#d79c2c,#f0c565)}
+.podium.klein{transition:box-shadow .2s ease}.podium.klein.goud{box-shadow:0 0 0 3px light-dark(#e2b04a,#d9a63f)}.goud .punten .vol{background:light-dark(#d79c2c,#f0c565)}
 /* lege schermen */
 .tafereel{position:relative;width:min(300px,100%);aspect-ratio:300/230;margin:0 auto 4px}.tafereel>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.tafereel .pop{position:absolute;left:50%;bottom:0;height:97%;width:60%;translate:-50% 0}.tafereel.t3-rek .pop{left:22%}.tafereel.t3-koffer .pop{bottom:14%}.tafereel::before{content:"";position:absolute;inset:14% 4% 2%;border-radius:50%;background:radial-gradient(closest-side,var(--lila),transparent);opacity:.75}
 .hang{animation:hang 6.8s ease-in-out 2}.hang:nth-of-type(2){animation-delay:-1.2s}.hang:nth-of-type(3){animation-delay:-2.3s}@keyframes hang{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
@@ -407,7 +407,7 @@ select option{background:var(--kaart);color:var(--ink)}
 @media(forced-colors:active){.schuif{border:1px solid}}
 /* ---------- De foto is de kaart ----------
    knoppen maken plaats voor je kleren, zoeken blijft bij de hand */
-.zoek{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:4}.zoek label,.zoek .rond{box-shadow:var(--hoog)}html:has(.zoek){scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+.zoek:has(#zoek){position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:4}.zoek:has(#zoek) :is(label,.rond){box-shadow:var(--hoog)}html:has(#zoek){scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
 .telrij{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-16px 0 -4px}.telrij p{font-size:.875rem}.telrij button{width:48px;height:48px;margin-right:-12px;display:grid;place-items:center;border-radius:50%;color:var(--mut)}
 .stukvak .hart[aria-pressed=false]{background:none;box-shadow:none;color:#5B3440;--duo:#fff}.stukvak .hart[aria-pressed=false] svg{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)}
 .stukvak .hart{right:0;top:0;width:48px;height:48px;background-clip:content-box;padding:6px}.stukvak .hart[aria-pressed=true]{box-shadow:none}

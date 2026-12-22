@@ -45,7 +45,7 @@ export function voortgang({ items, looks, selfies, boeken, dagen, settings }) {
   const l = [
     ['stukken', n < 10 && n ? `Hang 10 stukken in je kast (${n}/10)` : 'Hang 10 stukken in je kast', n >= 10, 'nieuw'], ['mij', 'Maak je Mini-Jij', !!settings.avatar, 'mini-jij'],
     ['stijl', 'Kies je stijl', !!(settings.profiel && settings.profiel.stijlen && settings.profiel.stijlen.length), 'stijl'], ['weer', 'Kies je plaats voor het weer', !!(settings.weer && settings.weer.plaats), 'plaats'],
-    ['dag', 'Noteer wat je draagt', Object.values(dagen).some(d => (d.outfits || []).some(o => o.gedragen)), 'naar-vandaag'], ['look', 'Bewaar je eerste look', looks.length > 0, 'naar-slot'],
+    ['dag', 'Noteer wat je draagt', Object.values(dagen).some(d => (d.outfits || []).some(o => o.gedragen)), 'naar-vandaag'], ['look', 'Bewaar je eerste outfit', looks.length > 0, 'naar-slot'],
     ['selfie', 'Neem een outfitselfie', selfies.length > 0, 'selfie'], ['boek', 'Maak een lookbook', boeken.length > 0, 'boek-nieuw'], ['backup', 'Maak een back-up', !!app.backup, 'backup'],
   ].map(([k, tekst, klaar, act]) => ({ k, tekst, klaar, act }));
   return { stappen: l, deel: l.filter(x => x.klaar).length / l.length, volgende: l.find(x => !x.klaar) || null };

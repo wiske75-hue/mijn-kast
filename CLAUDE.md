@@ -67,6 +67,16 @@ Bron: https://github.com/VoltAgent/awesome-design-md (MIT), gelezen: Pinterest, 
 
 Niet overgenomen: merkkleuren, lettertypes, hoofdletters en rechte hoeken. Dat zijn hun huisstijlen, wij hebben Kersenlak.
 
+## Gewone taal (taste-skill)
+
+Bron: https://github.com/Leonxlnx/taste-skill (MIT), enkel de delen taste-copywriting, workspace, operations en character. De rest gaat over reclamewebsites.
+- **Eén ding, één woord.** Een combinatie heet overal "outfit", nooit "look" (een lookbook mag). Dragen is "Dit wordt het" op Vandaag en "Dit draag ik vandaag" elders.
+- **Een knop zegt los gelezen wat ze doet:** werkwoord met een ding erbij. Dus niet "Weg", "Andere", "Nieuw" of "Opnieuw" (een test bewaakt dit).
+- **Beweer niets wat we niet weten.** Zeg wat we meten, niet waarom, en niet dat iets gelukt is als we het niet kunnen zien.
+- **Alles wat iets verandert kan terug,** ook "Niet mijn smaak".
+- **Een telling klopt met het totaal:** "3 van 74 stuks".
+- **Mini-Jij beweegt enkel als er iets gebeurt.** Geen eindeloos gewiebel, geen gloed.
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.
