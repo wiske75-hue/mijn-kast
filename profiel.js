@@ -19,10 +19,10 @@ const balkje = v => `<span class="voortgang" role="progressbar" aria-label="Je p
 
 /* ---------- Kop van de Kast ---------- */
 const B = { id: null };
-export function profielKop(deel, n) {
+export function profielKop(deel, n, oud) {
   const v = stand(), naam = mij().naam, t = (k, x, e, m) => `<button data-act="deel" data-v="${k}" aria-pressed="${deel === k}"><b>${x}</b><small>${x === 1 ? e : m}</small></button>`;
-  return `<section class="profiel"><button class="pkop" data-act="profiel" aria-label="Mijn profiel openen"><span class="kopje">${pop(nuAan(), {})}</span><span class="ptekst"><b>${naam ? h(naam) : 'Mijn profiel'}</b>${v.volgende ? `<small>${pct(v.deel)} klaar · ${h(v.volgende.tekst)}</small>${balkje(v)}` : '<small>Je profiel is helemaal klaar</small>'}</span>${ic('rechts')}</button>
-    <div class="tellers">${t('kleren', n, 'stuk', 'stuks')}${t('looks', lijst('looks').length, 'outfit', 'outfits')}${t('selfies', lijst('selfies').length, 'selfie', 'selfies')}${t('boeken', lijst('boeken').length, 'lookbook', 'lookbooks')}</div></section>`;
+  return `<header class="kastkop"><button class="pkop" data-act="profiel" aria-label="${naam ? h(naam) + ', m' : 'M'}ijn profiel, ${pct(v.deel)} klaar"><span class="kopje" style="--p:${v.deel}"><span>${pop(nuAan(), {})}</span></span><h1>${naam ? `Kast van ${h(naam)}` : 'Mijn kast'}</h1></button><button class="rond" data-act="deel" data-v="${deel === 'inzichten' ? 'kleren' : 'inzichten'}" aria-pressed="${deel === 'inzichten'}" aria-label="Kast-Inzichten">${ic('staaf')}</button><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}${oud ? '<span class="stip" title="Tijd voor een back-up">!</span>' : ''}</button></header>
+    <div class="tellers">${t('kleren', n, 'stuk', 'stuks')}${t('looks', lijst('looks').length, 'outfit', 'outfits')}${t('selfies', lijst('selfies').length, 'selfie', 'selfies')}${t('boeken', lijst('boeken').length, 'lookbook', 'lookbooks')}</div>`;
 }
 export function toonProfiel() {
   const v = stand(), naam = mij().naam;

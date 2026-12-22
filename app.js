@@ -11,7 +11,7 @@ import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aPro
 import { toonPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
 import { inzichten, zetBalk, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, acties as aLooks } from './looks.js';
-import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, isBewaard } from './hulp.js';
+import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, openVanuit, isBewaard } from './hulp.js';
 
 /* ---------- Schermen ---------- */
 const TABS = { vandaag: 'Vandaag', kast: 'Kast', outfits: 'Studio', inpakken: 'Inpakken' };
@@ -49,21 +49,20 @@ function rooster() {
 }
 function toonKast() {
   const n = items().filter(i => !i.gearchiveerd).length;
-  const kop = `<header class="kop"><div><h1>Mijn kast</h1>${items().length ? '' : '<p class="mut">Je digitale garderobe</p>'}</div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>${items().length ? profielKop(st.deel, n) : ''}`;
+  const bk = S.settings.app || {}, oud = n >= 5 && (!bk.backup || Date.now() - bk.backup > 14 * 864e5);
+  const kop = items().length ? profielKop(st.deel, n, oud) : `<header class="kop"><div><h1>Mijn kast</h1><p class="mut">Je digitale garderobe</p></div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>`;
   if (!items().length) { scherm.innerHTML = kop + `<section class="leeg"><div class="bubbels"><span>${ic('bovenstuk')}</span><span>${ic('kleedje')}</span><span>${ic('schoenen')}</span></div><h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
   if (['looks', 'selfies', 'boeken'].includes(st.deel)) { scherm.innerHTML = kop + deelHtml(st.deel); beelden(scherm); return; }
-  const deel = `<div class="seg deel">${[['kleren', 'Kleren'], ['inzichten', 'Kast-Inzichten']].map(([k, t]) => `<button data-act="deel" data-v="${k}" aria-pressed="${st.deel === k}">${t}</button>`).join('')}</div>`;
-  if (st.deel === 'inzichten') { scherm.innerHTML = kop + deel + `<div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
-  const bk = S.settings.app || {}, oud = !bk.backup || Date.now() - bk.backup > 14 * 864e5;
-  scherm.innerHTML = kop + deel + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" type="search" placeholder="Zoek op naam, merk of kleur" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
+  if (st.deel === 'inzichten') { scherm.innerHTML = kop + `<h2 class="deelkop">Kast-Inzichten</h2><div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
+  scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" type="search" placeholder="Zoek op naam, merk of kleur" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
     <div class="cats">${catKnoppen()}</div>
-    ${n >= 5 && oud ? '<div class="balk"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Bewaar</button></div>' : ''}
-    <div id="rooster"></div><button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
+    <div id="rooster"></div>${oud ? '<div class="balk onderaan"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Bewaar</button></div>' : ''}<button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
   beelden($('.cats', scherm)); rooster();
 }
 function toon() {
   telDagen();
   $('.pil').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-act="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
+  $('.pil').style.setProperty('--n', Object.keys(TABS).indexOf(tab));
   veilig(meetTinten)();
   if (tab === 'kast') return toonKast();
   if (tab === 'vandaag') return toonVandaag();
@@ -270,6 +269,8 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
+/* een nieuw scherm schuift zacht binnen; daarna moet elk hertekenen weer meteen zijn */
+let binnenT; const binnen = () => { scherm.classList.add('binnen'); clearTimeout(binnenT); binnenT = setTimeout(() => scherm.classList.remove('binnen'), 380); };
 const A = {
   ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
@@ -282,9 +283,9 @@ const A = {
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },
   'i-toon': d => { st.deel = 'kleren'; st.cat = ''; st.zoek = ''; st.f = { ...leegFilter(), kleuren: kleurenVan(d.v) }; toon(); scrollTo(0, 0); },
-  tab: d => { tab = d.v; history.replaceState(null, '', '#' + tab); toon(); scrollTo(0, 0); },
+  tab: d => { const nieuw = tab !== d.v; tab = d.v; history.replaceState(null, '', '#' + tab); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
   cat: d => { st.cat = d.v; scherm.querySelectorAll('[data-act=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.cat)); rooster(); },
-  open: d => toonStuk(d.id), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
+  open: (d, b) => openVanuit($('.beeld', b), `.stuk[data-id="${CSS.escape(d.id)}"] .beeld, .stickers [data-id="${CSS.escape(d.id)}"] .beeld`, () => toonStuk(d.id)), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
   terug: () => kiesBestand({ accept: '.zip,application/zip' }, l => terugzetten(l[0])),
   nieuw: () => open('Toevoegen', `<button class="knop hoofd" data-act="n-kies">${ic('beeld')}Foto’s kiezen</button><button class="knop" data-act="n-camera">${ic('camera')}Foto nemen</button><button class="knop" data-act="n-zonder">${ic('pen')}Zonder foto</button><p class="mut klein">Je kan tot 40 foto’s tegelijk kiezen. De eerste keer laadt de app de uitkniphulp (ongeveer 8 MB), daarna werkt die ook offline.</p>`),
   'n-kies': () => kiesBestand({ accept: 'image/*', multiple: true }, gekozen), 'n-camera': () => kiesBestand({ accept: 'image/*', camera: true }, gekozen), 'n-zonder': () => formulier(),

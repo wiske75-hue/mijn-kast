@@ -1,6 +1,6 @@
 /* Zorgt dat de app zonder internet opent. Verhoog VERSIE bij elke nieuwe versie.
    Andere apps op hetzelfde adres (…github.io) hebben hun eigen cache: enkel "mijn-kast-…" opruimen. */
-const VERSIE = 'mijn-kast-v7', KNIP = 'mijn-kast-knip-1';
+const VERSIE = 'mijn-kast-v8', KNIP = 'mijn-kast-knip-1';
 const BESTANDEN = ['./', 'style.css', 'app.js', 'store.js', 'hulp.js', 'looks.js', 'vandaag.js', 'studio.js', 'poppetje.js', 'minijij.js', 'inspo.js', 'inspo-scherm.js', 'inzicht.js', 'jaar.js', 'profiel.js', 'koffer.js', 'pak-scherm.js', 'inzicht-scherm.js', 'weer.js', 'foto.js', 'knip.js', 'knip-worker.js', 'stylist.js', 'backup.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'fonts/jakarta-latin.woff2', 'fonts/jakarta-latin-ext.woff2', 'fonts/fredoka-latin.woff2', 'fonts/fredoka-latin-ext.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSIE).then(c => c.addAll(BESTANDEN.map(b => new Request(b, { cache: 'reload' }))))));

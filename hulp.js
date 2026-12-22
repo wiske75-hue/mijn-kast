@@ -11,6 +11,7 @@ export const LANG = 60;
 
 /* ---------- Iconen ---------- */
 export const P = {
+  staaf: '<path d="M5 20v-6M12 20V5M19 20v-9"/>',
   oog: '<path d="M3 12c2.200-4 5.200-6 9-6s6.800 2 9 6c-2.200 4-5.200 6-9 6s-6.800-2-9-6z"/><circle cx="12" cy="12" r="2.800"/>', oogdicht: '<path d="M3 10c2.200 3.600 5.200 5.400 9 5.400s6.800-1.800 9-5.400M5.500 13 4 15.500M12 15.500v3M18.500 13l1.500 2.500"/>', boek: '<path d="M12 6.500C10 5 7.500 4.500 4 4.800v13.400c3.500-.3 6 .2 8 1.700 2-1.500 4.500-2 8-1.700V4.800c-3.500-.3-6 .2-8 1.700zM12 6.500v13.400"/>', ster: '<path d="m12 3.800 2.400 5.200 5.600.7-4.100 3.900 1.100 5.600-5-2.800-5 2.800 1.100-5.600L4 9.700l5.600-.7z"/>', alles: '<rect x="4" y="4" width="7" height="7" rx="2.500"/><rect x="13" y="4" width="7" height="7" rx="2.500"/><rect x="4" y="13" width="7" height="7" rx="2.500"/><rect x="13" y="13" width="7" height="7" rx="2.500"/>', doos: '<path d="M4 8.500h16V17a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 17zM3.500 4.500h17v4h-17zM10 12h4"/>',
   vandaag: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
   kast: '<path d="M12 8.5V8a2.2 2.2 0 1 0-2.2-2.2M12 8.5 3.4 15a1.6 1.6 0 0 0 1 2.9h15.2a1.6 1.6 0 0 0 1-2.9z"/>',
@@ -90,13 +91,33 @@ export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-$
 export let vuil = null, bijSluiten = null;
 export function open(titel, html, o = {}) {
   vuil = o.vuil || null; bijSluiten = o.sluit || null; $('#toast').className = ''; document.body.append($('#toast'));
+  thuis = null;
   blad.innerHTML = `<div class="bin"><div class="bkop"><h2 tabindex="-1">${h(titel)}</h2><button class="rond" data-act="dicht" aria-label="Sluiten">${ic('sluit')}</button></div>${html}</div>`;
   blad.setAttribute('aria-label', titel);
   if (!blad.open) blad.showModal(); blad.scrollTop = 0; $('h2', blad).focus({ preventScroll: true }); beelden(blad);
 }
 export async function dicht(zeker) {
   if (!zeker && vuil && vuil() && !await vraag('Niet bewaren?', 'Wat je hier invulde, gaat verloren.', 'Weggooien', 'Verder invullen')) return;
-  vuil = null; blad.close();
+  vuil = null; const t = thuis && $(thuis, scherm), foto = $('.fotovlak .beeld', blad); thuis = null;
+  if (!zeker && blad.open && foto && kanGroeien() && zichtbaar(t) && zichtbaar(foto)) return groei(foto, () => blad.close(), () => t);
+  blad.close();
+}
+/* ---------- Groeien: de foto in de kast wordt de foto in het venster, en omgekeerd ---------- */
+const kanGroeien = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches && document.visibilityState === 'visible';
+const zichtbaar = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+let thuis = null, loopt = null;
+async function groei(van, wissel, naar) {
+  if (loopt) loopt.skipTransition(); let doel = null; van.style.viewTransitionName = 'stuk'; blad.classList.add('groeit');
+  const v = loopt = document.startViewTransition(async () => { van.style.viewTransitionName = ''; await wissel(); doel = naar(); if (doel) doel.style.viewTransitionName = 'stuk'; });
+  v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => { if (doel) doel.style.viewTransitionName = ''; if (loopt === v) { loopt = null; blad.classList.remove('groeit'); } });
+  await v.updateCallbackDone;
+}
+/* van = de foto waarop je tikte; toon() vult het venster */
+export async function openVanuit(van, thuisSelector, toon) {
+  thuis = null; if (!kanGroeien() || !zichtbaar(van)) { toon(); return; }
+  const inVenster = blad.contains(van);
+  await groei(van, async () => { toon(); const d = $('.fotovlak .beeld', blad); if (d && d.dataset.foto) { kijker.unobserve(d); await Promise.race([vulBeeld(d).then(() => { const i = $('img', d); if (i) i.style.animation = 'none'; return i && i.decode().catch(() => {}); }), new Promise(r => setTimeout(r, 180))]); } }, () => $('.fotovlak .beeld', blad));
+  if (!inVenster) thuis = thuisSelector;
 }
 /* na het bewaren: sluiten zonder nog te vragen */
 export const isBewaard = () => { vuil = null; };

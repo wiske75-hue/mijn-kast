@@ -7,7 +7,7 @@ import { profiel, weerOp, stylistOpties, lookVan, voorstelKaart } from './looks.
 import { pop, mij } from './minijij.js';
 import { selfieStrook, selfiesVan } from './profiel.js';
 
-const V = { dag: vandaag(), gel: '', regel: '', shop: 0, tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null };
+const V = { dag: vandaag(), gel: '', regel: '', shop: 0, la: {}, tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null };
 const fmt = (k, o) => new Intl.DateTimeFormat('nl-BE', { timeZone: 'UTC', ...o }).format(dagNr(k) * 864e5);
 
 export async function ververs(nu) {
@@ -42,10 +42,12 @@ function held(best) {
 }
 const strook = () => `<div class="chips veeg dagen">${Array.from({ length: 8 }, (_, n) => dagPlus(vandaag(), n - 1)).map(k => { const w = weerOp(k), n = ((S.dagen[k] || {}).outfits || []).length;
   return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${w ? ic(soortWeer(w.code)[0]) + `<small>${w.max}°</small>` : '<small>&nbsp;</small>'}${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
+/* lades onder je outfit: enkel open als je ze nodig hebt, en ze blijven zoals je ze liet */
+const la = (k, i, t, u, open) => `<details class="la" data-la="${k}"${V.la[k] ?? open ? ' open' : ''}><summary><span>${ic(i)}</span><span><b>${t}</b><small>${h(u)}</small></span>${ic('rechts')}</summary><div>`;
 /* Shop je eigen kast: elke dag drie andere stukken die liggen te wachten */
 function shopKast() {
   const n = dagNr(V.dag), l = vergeten(items(), { seizoen: seizoenVan(new Date(V.dag + 'T12:00:00')), zaad: n * 31 + V.shop, dagen: i => laatst(i) && laatst(i) >= (i.volgtSinds || '') ? n - dagNr(laatst(i)) : null }).filter(() => items().length >= 8);
-  return l.length ? `<section class="blok"><div class="kop2"><h2>Shop je eigen kast</h2><button class="knop klein" data-act="shop">Andere</button></div><p class="mut klein begrepen">Deze stukken liggen op je te wachten. Tik en ik maak er een outfit mee.</p><div class="lijst">${l.map(({ i, d }) => `<button class="regel" data-act="style" data-id="${h(i.id)}">${beeld(i)}<span><b>${h(i.naam)}</b><small>${d == null ? 'Nog niet genoteerd dat je dit droeg' : `Al ${Math.round(d / 7)} weken niet gedragen`}</small></span>${ic('rechts')}</button>`).join('')}</div></section>` : '';
+  return l.length ? `${la('shop', 'kast', 'Shop je eigen kast', `${l.length === 1 ? 'Eén stuk ligt' : `${l.length} stukken liggen`} op je te wachten`)}<div class="kop2"><p class="mut klein">Tik en ik maak er een outfit mee.</p><button class="knop klein" data-act="shop">Andere</button></div><div class="lijst">${l.map(({ i, d }) => `<button class="regel" data-act="style" data-id="${h(i.id)}">${beeld(i)}<span><b>${h(i.naam)}</b><small>${d == null ? 'Nog niet genoteerd dat je dit droeg' : `Al ${Math.round(d / 7)} weken niet gedragen`}</small></span>${ic('rechts')}</button>`).join('')}</div></div></details>` : '';
 }
 function stylist() {
   if (V.dag < vandaag()) return ['', null];
@@ -55,17 +57,19 @@ function stylist() {
   if (!r.outfits.length && V.gezien.length) { V.gezien = []; r = stelVoor(items(), { ...o, vermijd: [] }, 3); }
   V.laatst = r.outfits.map(x => [...x.itemIds].sort().join());
   const mis = p.stijlen.length && !p.doelen.includes('minder') && items().length >= 8 ? sleutelstukken(items(), o) : [];
-  return [`<section class="blok"><div class="kop2"><h2>Je stylist</h2><button class="knop klein" data-act="stijl">Mijn stijl</button></div>
+  return [`${la('stylist', 'dobbel', 'Iets anders?', r.outfits.length ? 'Meer ideeën, of vertel me wat je zoekt' : 'Vertel me wat je zoekt', !r.outfits.length)}
     ${p.stijlen.length ? '' : '<div class="balk"><span>Vertel me welke stijl je zoekt, dan worden mijn voorstellen veel persoonlijker.</span><button class="knop" data-act="stijl">Kies</button></div>'}
     <form id="vraagform" class="zoek"><label><input id="svraag" maxlength="140" autocomplete="off" enterkeyhint="search" aria-label="Wat zoek je?" placeholder="Bv. etentje, stoer, geen hakken" value="${h(V.tekst)}"></label><button class="rond" aria-label="Vraag de stylist">${ic('zoek')}</button></form>
     ${q ? `<p class="mut klein begrepen">${q.begrepen.length ? 'Ik zoek: ' + h(q.begrepen.join(' · ')) : 'Dat begrijp ik nog niet. Probeer een gelegenheid, stijl, kleur of kledingstuk.'} <button data-act="vraag-weg">Wissen</button></p>` : ''}
     <div class="chips veeg">${GELEGENHEDEN.map(g => chipje('gel', 'gel', g, hoofd(g), (q && q.gelegenheid || V.gel) === g)).join('')}${Object.entries(REGELS).map(([k, t]) => chipje('regel', 'regel', k, t, extra.regel === k)).join('')}</div>
     ${extra.regel ? `<p class="mut klein begrepen">${r.outfits.length && !r.outfits[0].regels.includes(extra.regel) ? `Een ${REGELS[extra.regel].toLowerCase()} lukt niet met wat nu schoon is en past. Dit komt in de buurt.` : extra.regel === 'toon' ? 'Verschillende tinten van dezelfde kleur, van boven tot onder.' : 'Je schoenen herhalen de kleur van je bovenstuk of jas, met iets anders ertussen.'}</p>` : ''}
     ${r.outfits.length ? `${r.soepel ? `<p class="mut klein begrepen">Er is te weinig aangeduid voor ${r.soepel === 1 && o.gelegenheid ? `“${h(o.gelegenheid)}”` : 'dit seizoen'}, dus ik keek ook naar andere stukken.</p>` : ''}<div class="voorstellen">${r.outfits.map((x, n) => voorstelKaart(x, V.dag, n)).join('')}</div><button class="knop breed" data-act="anders">${ic('dobbel')}Andere ideeën</button>`
-      : `<div class="leeg"><h3>Nog geen outfit</h3><p class="mut">${r.mist && r.mist.length ? `Ik mis nog ${h(r.mist.join(' en '))} dat past en schoon is.` : 'Ik vind niets dat bij je vraag past. Probeer minder voorwaarden.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></div>`}</section>
+      : `<div class="leeg"><h3>Nog geen outfit</h3><p class="mut">${r.mist && r.mist.length ? `Ik mis nog ${h(r.mist.join(' en '))} dat past en schoon is.` : 'Ik vind niets dat bij je vraag past. Probeer minder voorwaarden.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></div>`}<button class="knop" data-act="stijl">Mijn stijl aanpassen</button></div></details>
     ${shopKast()}
-    ${mis.length ? `<section class="blok"><h2>Dit maakt je kast sterker</h2><div class="lijst">${mis.map(m => `<div class="regel"><span class="kleurbol" style="background:${KLEUR[m.kleur].hex}"></span><span><b>${h(hoofd(m.soort))} in ${m.kleur}</b><small>${h(STIJLEN[m.stijl].naam)} · past bij ${m.aantal} ${m.aantal === 1 ? 'stuk' : 'stukken'} die je al hebt</small></span></div>`).join('')}</div></section>` : ''}`, r.outfits[0]];
+    ${mis.length ? `${la('sterker', 'ster', 'Dit maakt je kast sterker', 'Stukken die veel nieuwe outfits geven')}<div class="lijst">${mis.map(m => `<div class="regel"><span class="kleurbol" style="background:${KLEUR[m.kleur].hex}"></span><span><b>${h(hoofd(m.soort))} in ${m.kleur}</b><small>${h(STIJLEN[m.stijl].naam)} · past bij ${m.aantal} ${m.aantal === 1 ? 'stuk' : 'stukken'} die je al hebt</small></span></div>`).join('')}</div></div></details>` : ''}`, r.outfits[0]];
 }
+/* onthouden welke lade je zelf opende of sloot */
+scherm.addEventListener('click', e => { const d = e.target.closest('summary') && e.target.closest('[data-la]'); if (d) V.la[d.dataset.la] = !d.open; });
 export function toonVandaag() {
   if (!V.vast || V.dag < dagPlus(vandaag(), -1)) V.dag = vandaag();
   const [html, best] = stylist(), naam = mij().naam;
