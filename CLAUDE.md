@@ -67,6 +67,14 @@ Bron: https://github.com/VoltAgent/awesome-design-md (MIT), gelezen: Pinterest, 
 
 Niet overgenomen: merkkleuren, lettertypes, hoofdletters en rechte hoeken. Dat zijn hun huisstijlen, wij hebben Kersenlak.
 
+## Beste outfits
+
+`besteOutfits()` in `stylist.js` kiest, `beste.js` toont.
+- **Liever weinig dan zwak:** geen aanvulling met stukken buiten gelegenheid of seizoen. Vind je niets, zeg dan wat ontbreekt.
+- **Variatie:** dezelfde basis één keer, en geen boven- of onderstuk vaker dan drie keer.
+- **Los van vandaag:** weer, was en laatst gedragen tellen niet mee. Wat in de was zit, staat erbij.
+- **De lijst springt niet:** ze wordt pas herrekend als je kast, stijl of keuze verandert, niet na een hartje.
+
 ## Gewone taal (taste-skill)
 
 Bron: https://github.com/Leonxlnx/taste-skill (MIT), enkel de delen taste-copywriting, workspace, operations en character. De rest gaat over reclamewebsites.

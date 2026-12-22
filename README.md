@@ -25,6 +25,7 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Jouw jaar in kleren:** een jaaroverzicht in kaarten.
 - **Inpakken:** outfits per reisdag op maat van het weer ter plaatse, die zo veel mogelijk dezelfde stukken hergebruiken, en een paklijst zonder dubbels.
 - **3-3-3 Challenge:** negen stukken, tien outfits.
+- **Beste outfits:** de sterkste combinaties uit je hele kast, per gelegenheid en seizoen. Enkel met schoenen erbij en met kleuren, prints en stukken die samengaan.
 - **Studio:** de slotmachine met drie rijen en slotjes, en je bewaarde looks.
 - **Back-up** in één zip, met samenvoegen of vervangen bij het terugzetten.
 
@@ -58,7 +59,7 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `plezier.js` | Viering, trillen, poses en taferelen op lege schermen |
 | `inspo.js`, `inspo-scherm.js` | Inspo-Match: rekenwerk en scherm |
 | `stylist.js` | Soorten, kleuren, stijlen en stylistregels |
-| `vandaag.js`, `studio.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |
+| `vandaag.js`, `studio.js`, `beste.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |
 | `koffer.js`, `pak-scherm.js` | Inpakken en 3-3-3: rekenwerk en scherm |
 | `profiel.js`, `jaar.js` | Profiel, selfies, lookbooks en jaaroverzicht |
 | `weer.js`, `inzicht.js` | Weer en berekeningen voor de inzichten |

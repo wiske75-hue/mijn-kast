@@ -7,7 +7,8 @@ import { meetTinten, metTint, acties as aMij } from './minijij.js';
 import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { lijktOpStuk } from './inspo.js';
-import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, acties as aStudio } from './studio.js';
+import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, naarBeste, inBeste, acties as aStudio } from './studio.js';
+import { acties as aBeste } from './beste.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
 import { toonPak, pakPlek, naarPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
 import { geefSticker, acties as aBoek } from './stickerboek.js';
@@ -75,11 +76,11 @@ function toonKast() {
 }
 /* Het adres volgt waar je bent, zodat de terugknop, herladen en een bladwijzer doen wat je verwacht. */
 const DELEN = ['looks', 'selfies', 'boeken', 'inzichten']; let stil = true;
-const plek = () => { const s = { kast: DELEN.includes(st.deel) ? st.deel : '', outfits: inInspo() ? 'inspo' : '', inpakken: pakPlek() }[tab]; return '#' + tab + (s ? '/' + s : ''); };
+const plek = () => { const s = { kast: DELEN.includes(st.deel) ? st.deel : '', outfits: inInspo() ? 'inspo' : inBeste() ? 'beste' : '', inpakken: pakPlek() }[tab]; return '#' + tab + (s ? '/' + s : ''); };
 app.adres = () => { const n = plek(); if (n !== location.hash) history[stil ? 'replaceState' : 'pushState'](null, '', n); };
 function leesAdres() {
   const [t, s = ''] = location.hash.slice(1).split('/'); tab = TABS[t] ? t : 'vandaag';
-  if (tab === 'kast') st.deel = DELEN.includes(s) ? s : 'kleren'; if (tab === 'outfits') (s === 'inspo' ? naarInspo : naarSlot)(); if (tab === 'inpakken') naarPak(s);
+  if (tab === 'kast') st.deel = DELEN.includes(s) ? s : 'kleren'; if (tab === 'outfits') ({ inspo: naarInspo, beste: naarBeste }[s] || naarSlot)(); if (tab === 'inpakken') naarPak(s);
 }
 /* onthouden waar je op elk scherm was, zodat je er na een uitstapje weer staat. Tik op de tab waar je al bent om naar boven te gaan. */
 const plekOp = {}; history.scrollRestoration = 'manual'; addEventListener('scroll', () => { if (!blad.open) plekOp[location.hash] = scrollY; }, { passive: true });
@@ -311,7 +312,7 @@ const A = {
   dichtheid: async (d, b) => { const aan = !klein(); await put('settings', 'app', { ...(S.settings.app || {}), klein: aan }); b.setAttribute('aria-pressed', aan); b.innerHTML = ic(aan ? 'vakken2' : 'vakken3'); tril('tik'); rooster(); naarBegin(); },
   'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-checked', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-checked', aan); tril('vast'); },
-  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
+  ...aLooks, ...aVandaag, ...aBeste, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
   fav: async d => { const aan = !S.items[d.id].favoriet; await wijzig(d.id, { favoriet: aan }); document.querySelectorAll(`.fav[data-id="${CSS.escape(d.id)}"]`).forEach(b => b.setAttribute('aria-pressed', aan)); const c = $('.cats', scherm); if (c) { const x = c.scrollLeft; c.innerHTML = catKnoppen(); beelden(c); c.scrollLeft = x; } if (st.cat === 'fav' && !aan) rooster(); },

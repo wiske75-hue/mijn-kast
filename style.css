@@ -413,3 +413,5 @@ select option{background:var(--kaart);color:var(--ink)}
 .stukvak .hart{right:0;top:0;width:48px;height:48px;background-clip:content-box;padding:6px}.stukvak .hart[aria-pressed=true]{box-shadow:none}
 .rooster.dicht{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.dicht .beeld{border-radius:16px}.dicht .stuk{contain-intrinsic-size:110px 147px}.dicht .stuk b,.dicht .stuk small{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}.dicht .label{display:none}.dicht .hart[aria-pressed=false]{display:none}
 .lijkt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+/* Beste outfits */
+.beste-outfits{align-items:start}.aantal{margin:0 0 12px}

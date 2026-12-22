@@ -515,6 +515,29 @@ export function beoordeelLook(items, opties = {}) {
   return { ...r, letOp: letOp(items, ctx.weer) };
 }
 
+/* ---------- Beste outfits: de sterkste combinaties uit je hele kast ---------- */
+/* Los van het weer en van wat je laatst droeg. Strenger dan een dagvoorstel: liever weinig outfits dan zwakke opvulling. */
+export function besteOutfits(kast, opties = {}, gelegenheden = ['werk', 'casual', 'feestelijk'], max = 12) {
+  const ken = Object.fromEntries(kast.map(i => [i.id, i])), schoon = kast.map(i => i.was === 'wasmand' ? { ...i, was: 'schoon' } : i), per = Math.ceil(max / gelegenheden.length), uit = [], keer = {}, mist = new Set();
+  const kern = ids => ids.filter(id => ['bovenstuk', 'onderstuk', 'kleedje'].includes(ken[id].categorie) && !soortInfo(ken[id]).laag);
+  for (const g of gelegenheden) {
+    const o = { ...opties, weer: null, dagenGeleden: null, gelegenheid: g }, ctx = maakContext(o), durf = ctx.stijlen.some(s => STIJLEN[s].durf) || ctx.profiel.doelen.includes('kleur'), r = stelVoor(schoon, o, 36);
+    (r.mist || []).forEach(m => mist.add(m));
+    /* soepel: er is niets dat echt bij deze gelegenheid of dit seizoen past, dus dan raden we niets aan */
+    if (r.soepel) continue;
+    let n = 0;
+    for (const x of r.outfits) {
+      if (n >= per) break;
+      const l = x.itemIds.map(id => ken[id]), k = kern(x.itemIds), b = beoordeel(l, ctx), f = l.filter(i => i.categorie !== 'accessoire').map(i => soortInfo(i).f), blazer = l.some(i => i.soort === 'blazer');
+      if (!l.some(i => i.categorie === 'schoenen') || b.kleur < .75 || l.filter(i => i.categorie !== 'accessoire' && heeftPrint(i)).length > (durf ? 2 : 1) || Math.max(...f) - Math.min(...f) > (blazer ? 2.4 : 1.7)) continue;
+      /* zelfde basis maar één keer, en geen enkel stuk mag de lijst overnemen */
+      if (uit.some(u => kern(u.itemIds).join() === k.join()) || k.some(id => (keer[id] || 0) >= 3)) continue;
+      k.forEach(id => { keer[id] = (keer[id] || 0) + 1; }); uit.push({ ...x, gelegenheid: g }); n++;
+    }
+  }
+  return { outfits: uit, mist: [...mist] };
+}
+
 /* ---------- Wat ontbreekt er nog in je kast? ---------- */
 export function sleutelstukken(kast, opties = {}, max = 3) {
   const ctx = maakContext(opties), gezien = new Set(), uit = [];

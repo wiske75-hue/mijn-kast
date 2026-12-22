@@ -7,6 +7,7 @@ import { pop, kleedAan } from './minijij.js';
 import { weerSpul } from './weer.js';
 import { tril, rustig, poseKnop } from './plezier.js';
 import { toonInspo } from './inspo-scherm.js';
+import { toonBeste, bijTonen } from './beste.js';
 
 /* banen: top + jas/laagje, broek/rok/kleedje, schoenen + tas. Elke rij heeft één slotje. */
 const RIJ = [['top', 'jas'], ['mid'], ['sch', 'tas']], TITEL = ['Boven', 'Onder of kleedje', 'Schoenen & tas'];
@@ -44,8 +45,9 @@ const baan = b => `<div class="baanvak${b === 'top' && isKleed(G.k.mid) ? ' uit'
 let wachters = [];
 export function toonStudio() {
   app.adres(); wachters.forEach(w => w.disconnect()); wachters = []; G.rolt = 0;
-  const kop = u => `<header class="kop"><div><h1>Studio</h1><p class="mut">${u}</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header><div class="seg deel">${[['slot', 'Slotmachine'], ['inspo', 'Inspo-Match']].map(([k, t]) => `<button data-act="g-deel" data-v="${k}" aria-pressed="${G.deel === k}">${t}</button>`).join('')}</div>`;
+  const kop = u => `<header class="kop"><div><h1>Studio</h1><p class="mut">${u}</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header><div class="seg deel">${[['slot', 'Slotmachine'], ['beste', 'Beste outfits'], ['inspo', 'Inspo-Match']].map(([k, t]) => `<button data-act="g-deel" data-v="${k}" aria-pressed="${G.deel === k}">${t}</button>`).join('')}</div>`;
   if (G.deel === 'inspo') return toonInspo(kop('Zie iets moois, draag het zelf'));
+  if (G.deel === 'beste') return toonBeste(kop('De sterkste combinaties uit je kast'));
   G.ctx = maakContext(stylistOpties(vandaag())); G.schaal = null; lijsten();
   const looks = Object.values(S.looks).sort((a, b) => b.id.localeCompare(a.id)), kan = items().some(i => !i.gearchiveerd && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie));
   scherm.innerHTML = `${kop('Swipe, zet vast en bewaar')}
@@ -89,7 +91,10 @@ function rol(b, id, nr) {
   const f = t => { if (!el.isConnected) return; start ||= t; const p = Math.min(1, (t - start) / duur); if (stop) return klaar(false); el.scrollLeft = (van + (n - van) * UIT(p)) * w; p < 1 ? requestAnimationFrame(f) : klaar(true); };
   requestAnimationFrame(f);
 }
+bijTonen(() => toonStudio());
 export const inInspo = () => G.deel === 'inspo';
+export const inBeste = () => G.deel === 'beste';
+export const naarBeste = () => { G.deel = 'beste'; };
 export const naarInspo = () => { G.deel = 'inspo'; };
 export const naarSlot = () => { G.deel = 'slot'; };
 export function naarStudio(ids) {
