@@ -4,7 +4,7 @@ import { openFoto, maakInspo } from './foto.js';
 import { jaren, jaarOverzicht, voortgang } from './jaar.js';
 import { $, h, hoofd, ic, nieuwId, items, beeld, fotoUrl, toast, veilig, open, dicht, blad, app, vandaag, dagNr, datum, chipje } from './hulp.js';
 import { lookKaart } from './looks.js';
-import { tafereel } from './plezier.js';
+import { tafereel, rustig } from './plezier.js';
 import { boekKnop } from './stickerboek.js';
 import { pop, mij } from './minijij.js';
 
@@ -63,7 +63,7 @@ export function deelHtml(deel) {
 let sDag = '';
 function selfieVraag(dag) {
   sDag = dag || vandaag();
-  open('Outfitselfie', `<label class="veld"><span>Van welke dag?</span><input id="selfiedag" type="date" max="${vandaag()}" value="${sDag}"></label><button class="knop hoofd" data-act="selfie-foto" data-camera="1">${ic('camera')}Selfie nemen</button><button class="knop" data-act="selfie-foto">${ic('beeld')}Foto kiezen</button><p class="mut klein">De foto wordt verkleind en blijft op je toestel. Ze zit wel in je back-up.</p>`);
+  open('Outfitselfie', `<label class="veld"><span>Van welke dag?</span><input id="selfiedag" name="selfiedag" autocomplete="off" type="date" max="${vandaag()}" value="${sDag}"></label><button class="knop hoofd" data-act="selfie-foto" data-camera="1">${ic('camera')}Selfie nemen</button><button class="knop" data-act="selfie-foto">${ic('beeld')}Foto kiezen</button><p class="mut klein">De foto wordt verkleind en blijft op je toestel. Ze zit wel in je back-up.</p>`);
   $('#selfiedag').onchange = e => { const v = e.target.value; if (v && v <= vandaag()) sDag = v; else e.target.value = sDag; };
 }
 let bezig = false;
@@ -87,7 +87,7 @@ function toonSelfie(id) {
 const KLEUREN = ['lila', 'pist', 'boter', 'perzik', 'roze', 'lucht'];
 function boekForm(b, metLook) {
   const nieuw = !b; let kleur = b ? b.kleur : KLEUREN[lijst('boeken').length % 6];
-  open(nieuw ? 'Nieuw lookbook' : 'Lookbook aanpassen', `<label class="veld"><span>Naam</span><input id="boeknaam" maxlength="40" autocomplete="off" placeholder="Bv. Werk" value="${h(b ? b.naam : '')}"></label>
+  open(nieuw ? 'Nieuw lookbook' : 'Lookbook aanpassen', `<label class="veld"><span>Naam</span><input id="boeknaam" name="boeknaam" maxlength="40" autocomplete="off" placeholder="Bv. Werk…" value="${h(b ? b.naam : '')}" aria-describedby="boekfout"><span id="boekfout" class="fout" role="alert"></span></label>
     ${nieuw ? `<div class="chips">${['Werk', 'Weekend', 'Feestjes', 'Zomer', 'Vakantie', 'Favorieten'].map(n => `<button class="chip" data-boeknaam="${n}">${n}</button>`).join('')}</div>` : ''}
     <fieldset class="veld"><legend>Kleur</legend><div class="chips">${KLEUREN.map((k, n) => `<button class="staal v-${k}" data-boekkleur="${k}" aria-label="Kleur ${n + 1} van 6" aria-pressed="${k === kleur}"></button>`).join('')}</div></fieldset>
     <button class="knop hoofd" id="boekok">${nieuw ? 'Maken' : 'Bewaren'}</button>${nieuw ? '' : `<button class="knop rood" data-act="boek-weg" data-id="${h(b.id)}">Lookbook verwijderen</button><p class="mut klein">Je outfits zelf blijven bewaard.</p>`}`);
@@ -95,7 +95,7 @@ function boekForm(b, metLook) {
   blad.querySelectorAll('[data-boekkleur]').forEach(x => { x.onclick = () => { kleur = x.dataset.boekkleur; blad.querySelectorAll('[data-boekkleur]').forEach(y => y.setAttribute('aria-pressed', y === x)); }; });
   const ok = $('#boekok');
   ok.onclick = veilig(async () => {
-    const naam = $('#boeknaam').value.trim(); if (!naam) { $('#boeknaam').focus(); return toast('Geef je lookbook een naam'); } if (ok.disabled) return; ok.disabled = true;
+    const naam = $('#boeknaam').value.trim(); if (!naam) { $('#boekfout').textContent = 'Geef je lookbook een naam, bijvoorbeeld Werk.'; $('#boeknaam').setAttribute('aria-invalid', true); $('#boeknaam').focus(); return; } if (ok.disabled) return; ok.disabled = true;
     const n = nieuw ? { id: nieuwId(), lookIds: metLook ? [metLook] : [], gemaakt: vandaag() } : S.boeken[b.id]; await put('boeken', n.id, { ...n, naam, kleur });
     if (metLook) { await dicht(true); app.toon(); return toast(`Toegevoegd aan “${naam}”`); }
     B.id = n.id; app.naarDeel('boeken');
@@ -140,5 +140,5 @@ export const acties = {
   'boek-wissel': async (d, b) => { b.setAttribute('aria-pressed', await wissel(d.boek, d.id)); app.toon(); },
   'boek-chip': async (d, b) => { const aan = await wissel(d.v, d.g); b.setAttribute('aria-pressed', aan); app.toon(); },
   'boek-weg': async d => { const b = S.boeken[d.id]; await del('boeken', d.id); B.id = null; await dicht(true); app.toon(); toast(`“${b.naam}” verwijderd`, 'Ongedaan maken', veilig(async () => { await put('boeken', b.id, b); app.toon(); })); },
-  jaar: d => toonJaar(d.v), 'jaar-blad': d => { const v = $('.verhaal', blad); v.scrollBy({ left: +d.n * v.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
+  jaar: d => toonJaar(d.v), 'jaar-blad': d => { const v = $('.verhaal', blad); v.scrollBy({ left: +d.n * v.clientWidth, behavior: rustig() ? 'auto' : 'smooth' }); },
 };

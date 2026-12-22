@@ -25,10 +25,12 @@ const pas = beurt(async (id, fn) => { const r = S.reizen[id]; if (!r) return; aw
 const pasC = beurt(async (id, fn) => { const c = S.capsules[id]; if (!c) return; const w = fn(c); if (w) await put('capsules', id, { ...c, ...w }); });
 
 const kop = u => `<header class="kop"><div><h1>Inpakken</h1><p class="mut">${u}</p></div></header><div class="seg deel">${[['reis', 'Kofferlijsten'], ['caps', '3-3-3 Challenge']].map(([k, t]) => `<button data-act="pak-deel" data-v="${k}" aria-pressed="${P.deel === k}">${t}</button>`).join('')}</div>`;
+export const pakPlek = () => P.deel === 'caps' ? 'challenge' : P.reis && nu() ? 'reis-' + P.reis : '';
+export const naarPak = s => { P.deel = s === 'challenge' ? 'caps' : 'reis'; if (P.deel === 'reis') P.reis = s.startsWith('reis-') && S.reizen[s.slice(5)] ? s.slice(5) : null; };
 export function toonPak() {
   if (P.deel === 'caps') scherm.innerHTML = kop('9 stukken, 10 outfits') + capsHtml();
   else { if (P.reis && !nu()) P.reis = null; scherm.innerHTML = P.reis ? reisHtml(nu()) : kop('Slim inpakken, minder sleuren') + reizenHtml(); }
-  beelden(scherm); if (P.deel === 'reis' && P.reis) weerVers(nu());
+  app.adres(); beelden(scherm); if (P.deel === 'reis' && P.reis) weerVers(nu());
 }
 
 /* ---------- Overzicht van reizen ---------- */
@@ -66,16 +68,16 @@ function oudPlan(r) {
 const planWeer = r => Object.fromEntries(reisDagen(r).map(d => [d, weerVan(r, d)]).filter(x => x[1]).map(([d, w]) => [d, [w.voelt, w.regen > 40]]));
 function outfitsHtml(r) {
   const dagen = reisDagen(r);
-  return `<div class="reisdagen">${dagen.map(dag => { const w = weerVan(r, dag), l = r.momenten.filter(m => m.dag === dag); return `<section class="reisdag"><div class="dagkop"><h3>${h(hoofd(fmt(dag, { weekday: 'long', day: 'numeric', month: 'short' })))}</h3>${w ? `<span class="mut klein">${ic(soortWeer(w.code)[0])}${w.min}° / ${w.max}°</span>` : ''}</div>
+  return `<div class="reisdagen">${dagen.map(dag => { const w = weerVan(r, dag), l = r.momenten.filter(m => m.dag === dag); return `<section class="reisdag"><div class="dagkop"><h2>${h(hoofd(fmt(dag, { weekday: 'long', day: 'numeric', month: 'short' })))}</h2>${w ? `<span class="mut klein">${ic(soortWeer(w.code)[0])}${w.min}° / ${w.max}°</span>` : ''}</div>
       ${l.map(m => { const ids = m.itemIds.filter(id => S.items[id]); return `<button class="moment" data-act="moment" data-id="${h(m.id)}"><span class="mpop">${ids.length ? pop(ids, {}) : ic('kast')}</span><span class="mtekst"><b>${GEL[m.gel]}</b>${ids.length ? `<span class="mstickers">${ids.map(id => beeld(S.items[id])).join('')}</span>` : '<small>Hiervoor vind ik niets passends in je kast. Tik om zelf te kiezen.</small>'}</span></button>`; }).join('')}<button class="mini" data-act="moment-bij" data-dag="${dag}">${ic('plus')}Extra moment</button></section>`; }).join('')}</div>
     <div class="rij deelknop"><button class="knop" data-act="reis-opnieuw" data-anders="1">${ic('dobbel')}Alles anders</button>${r.tot >= vandaag() ? '<button class="knop hoofd" data-act="reis-plan">Zet in mijn planning</button>' : ''}</div>`;
 }
 function lijstHtml(r, l) {
   const g = r.gepakt || {}, vak = (k, tekst, klein, b = '', weg = '') => `<div class="pakrij${g[k] ? ' in' : ''}"><button role="checkbox" aria-checked="${!!g[k]}" data-act="pak" data-k="${h(k)}"><i>${ic('vink')}</i>${b}<span><b>${h(tekst)}</b>${klein ? `<small>${h(klein)}</small>` : ''}</span></button>${weg}</div>`;
   const wegKnop = k => `<button class="wegje" data-act="pak-weg" data-k="${h(k)}" aria-label="Van de lijst halen">${ic('sluit')}</button>`, groepen = [...new Set(l.rest.map(x => x.groep))];
-  return `<form id="pakform" class="zoek"><label><input id="pakbij" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Iets toevoegen" placeholder="Nog iets? Bv. zwembril"></label><button class="rond" aria-label="Toevoegen">${ic('plus')}</button></form>
-    <section class="pakgroep"><div class="kop2"><h3>Kleren</h3><button class="knop klein" data-act="pak-kleren">Stuk toevoegen</button></div>${l.kleren.map(x => vak(x.k, x.i.naam, [x.keer > 1 ? `voor ${x.keer} outfits` : x.keer ? '' : 'extra', x.i.was === 'wasmand' && r.tot >= vandaag() ? 'nog wassen' : ''].filter(Boolean).join(' · '), beeld(x.i), x.keer ? '' : wegKnop(x.k))).join('') || '<p class="mut">Nog geen kleren gekozen.</p>'}</section>
-    ${groepen.map(n => `<section class="pakgroep"><h3>${n}</h3>${l.rest.filter(x => x.groep === n).map(x => vak(x.k, x.tekst, x.uitleg, '', wegKnop(x.k))).join('')}</section>`).join('')}
+  return `<form id="pakform" class="zoek"><label><input id="pakbij" name="pakbij" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Iets toevoegen" placeholder="Nog iets? Bv. zwembril…"></label><button class="rond" aria-label="Toevoegen">${ic('plus')}</button></form>
+    <section class="pakgroep"><div class="kop2"><h2>Kleren</h2><button class="knop klein" data-act="pak-kleren">Stuk toevoegen</button></div>${l.kleren.map(x => vak(x.k, x.i.naam, [x.keer > 1 ? `voor ${x.keer} outfits` : x.keer ? '' : 'extra', x.i.was === 'wasmand' && r.tot >= vandaag() ? 'nog wassen' : ''].filter(Boolean).join(' · '), beeld(x.i), x.keer ? '' : wegKnop(x.k))).join('') || '<p class="mut">Nog geen kleren gekozen.</p>'}</section>
+    ${groepen.map(n => `<section class="pakgroep"><h2>${n}</h2>${l.rest.filter(x => x.groep === n).map(x => vak(x.k, x.tekst, x.uitleg, '', wegKnop(x.k))).join('')}</section>`).join('')}
     ${(r.weg || []).length ? '<button class="knop breed" data-act="pak-terug">Weggehaalde regels terugzetten</button>' : ''}`;
 }
 
@@ -93,12 +95,12 @@ function reisForm(r) {
   const morgen = dagVan(dagNr(vandaag()) + 1);
   F = r ? structuredClone(r) : { id: null, naam: '', plaats: null, van: morgen, tot: dagVan(dagNr(morgen) + 3), doen: ['casual'], bagage: 'koffer', temp: '' };
   const c = (g, v, t, aan) => `<button type="button" class="chip" data-rg="${g}" data-v="${v}" aria-pressed="${aan}">${t}</button>`;
-  open(r ? 'Reis aanpassen' : 'Nieuwe reis', `<form id="reisform" class="bin" style="padding:0" novalidate><label class="veld"><span>Waarheen?</span><input id="rplaats" maxlength="60" autocomplete="off" placeholder="Bv. Barcelona" value="${h(r ? (r.plaats ? r.plaats.naam : r.naam) : '')}"></label><div id="rplaatsen" class="chips" aria-live="polite"></div>
-    <div class="twee"><label class="veld"><span>Van</span><input id="rvan" type="date" value="${F.van}"></label><label class="veld"><span>Tot en met</span><input id="rtot" type="date" value="${F.tot}"></label></div>
+  open(r ? 'Reis aanpassen' : 'Nieuwe reis', `<form id="reisform" class="bin" style="padding:0" novalidate><label class="veld"><span>Waarheen?</span><input id="rplaats" name="rplaats" spellcheck="false" maxlength="60" autocomplete="off" placeholder="Bv. Barcelona…" value="${h(r ? (r.plaats ? r.plaats.naam : r.naam) : '')}"></label><div id="rplaatsen" class="chips" aria-live="polite"></div>
+    <div class="twee"><label class="veld"><span>Van</span><input id="rvan" name="rvan" autocomplete="off" type="date" value="${F.van}"></label><label class="veld"><span>Tot en met</span><input id="rtot" name="rtot" autocomplete="off" type="date" value="${F.tot}"></label></div><p id="rfout" class="fout" role="alert"></p>
     <fieldset class="veld"><legend>Wat ga je doen?</legend><div class="chips">${[['werk', 'Werken'], ['feestelijk', 'Uit eten of feest'], ['sport', 'Sporten'], ['zwemmen', 'Zwemmen']].map(([v, t]) => c('doen', v, t, F.doen.includes(v))).join('')}</div></fieldset>
     <fieldset class="veld"><legend>Bagage</legend><div class="chips">${[['hand', 'Enkel handbagage'], ['koffer', 'Grote koffer']].map(([v, t]) => c('bagage', v, t, F.bagage === v)).join('')}</div></fieldset>
     <fieldset class="veld"><legend>Weer</legend><div class="chips">${[['', 'Zoek zelf op'], ['warm', 'Warm'], ['zacht', 'Zacht'], ['koud', 'Koud']].map(([v, t]) => c('temp', v, t, (F.temp || '') === v)).join('')}</div></fieldset>
-    <label class="veld"><span>Naam <span class="mut klein">(mag leeg blijven)</span></span><input id="rnaam" maxlength="40" autocomplete="off" value="${h(r && r.eigenNaam ? r.naam : '')}"></label><p id="rfout" class="fout" role="alert"></p>
+    <label class="veld"><span>Naam <span class="mut klein">(mag leeg blijven)</span></span><input id="rnaam" name="rnaam" maxlength="40" autocomplete="off" value="${h(r && r.eigenNaam ? r.naam : '')}"></label>
     <button class="knop hoofd" id="rok">${r ? 'Bewaren' : 'Stel mijn koffer samen'}</button>${r ? '<button type="button" class="knop rood" data-act="reis-weg">Reis verwijderen</button>' : ''}<p class="mut klein">Enkel de plaats, afgerond op ongeveer 10 km, en je reisdata gaan naar Open-Meteo.</p></form>`);
   blad.querySelectorAll('[data-rg]').forEach(b => { b.onclick = () => { const { rg, v } = b.dataset; if (rg === 'doen') F.doen = F.doen.includes(v) ? F.doen.filter(x => x !== v) : [...F.doen, v]; else F[rg] = v; blad.querySelectorAll(`[data-rg=${rg}]`).forEach(x => x.setAttribute('aria-pressed', rg === 'doen' ? F.doen.includes(x.dataset.v) : x.dataset.v === (F[rg] || ''))); }; });
   let t, zoekt = 0; $('#rplaats').oninput = e => { F.plaats = null; clearTimeout(t); const v = e.target.value.trim(), z = ++zoekt; $('#rplaatsen').innerHTML = ''; if (v.length < 3) return; t = setTimeout(async () => { const l = await zoekPlaats(v).catch(() => []); if (z !== zoekt || !$('#rplaatsen') || F.plaats) return; $('#rplaatsen').innerHTML = l.slice(0, 5).map((p, n) => `<button type="button" class="chip" data-n="${n}">${h(p.naam)}<small class="mut">${h(p.uitleg)}</small></button>`).join('');
@@ -106,8 +108,8 @@ function reisForm(r) {
   $('#rvan').onchange = e => { const o = F.van, v = e.target.value; if (!v) return; const n = dagNr(F.tot) - dagNr(o); F.van = v; F.tot = dagVan(dagNr(v) + Math.max(0, n)); $('#rtot').value = F.tot; }; $('#rtot').onchange = e => { if (e.target.value) F.tot = e.target.value; };
 }
 export const bewaarReis = beurt(async () => {
-  const knop = $('#rok'), fout = t => { $('#rfout').textContent = t; }; if (!knop || knop.disabled) return; const tekst = $('#rplaats').value.trim(), eigen = $('#rnaam').value.trim(), oud = F.id && S.reizen[F.id];
-  F.van = $('#rvan').value; F.tot = $('#rtot').value; if (!F.van || !F.tot) return fout('Kies een begin- en einddatum.'); if (F.tot < F.van) return fout('De einddatum ligt vóór de begindatum.'); if (dagNr(F.tot) - dagNr(F.van) >= MAXDAGEN) return fout(`Ik plan hoogstens ${MAXDAGEN} dagen. Splits je reis in twee.`);
+  const knop = $('#rok'), fout = (t, veld) => { $('#rfout').textContent = t; for (const v of ['rvan', 'rtot']) { const e = $('#' + v); if (t && v === (veld || 'rtot')) { e.setAttribute('aria-invalid', true); e.setAttribute('aria-describedby', 'rfout'); e.focus(); } else e.removeAttribute('aria-invalid'); } }; if (!knop || knop.disabled) return; const tekst = $('#rplaats').value.trim(), eigen = $('#rnaam').value.trim(), oud = F.id && S.reizen[F.id];
+  F.van = $('#rvan').value; F.tot = $('#rtot').value; if (!F.van || !F.tot) return fout('Kies een begin- en einddatum.', F.van ? 'rtot' : 'rvan'); if (F.tot < F.van) return fout('De einddatum ligt vóór de begindatum.'); if (dagNr(F.tot) - dagNr(F.van) >= MAXDAGEN) return fout(`Ik plan hoogstens ${MAXDAGEN} dagen. Splits je reis in twee.`);
   if (!oud && F.tot < vandaag()) return fout('Deze reis is al voorbij.');
   fout(''); knop.disabled = true; knop.textContent = 'Even inpakken…'; const f = F, plek = p => p ? `${p.lat},${p.lon}` : '';
   try {

@@ -1,7 +1,7 @@
 /* Outfits & Stylist-studio: de outfit-slotmachine en je bewaarde looks */
 import { S } from './store.js';
 import { beoordeelLook, maakContext, soortInfo } from './stylist.js';
-import { $, h, ic, scherm, vandaag, items, beeld, beelden, fotoUrl } from './hulp.js';
+import { app, $, h, ic, scherm, vandaag, items, beeld, beelden, fotoUrl } from './hulp.js';
 import { stylistOpties, lookKaart, lookVan, weerOp } from './looks.js';
 import { pop, kleedAan } from './minijij.js';
 import { weerSpul } from './weer.js';
@@ -43,7 +43,7 @@ const baan = b => `<div class="baanvak${b === 'top' && isKleed(G.k.mid) ? ' uit'
 
 let wachters = [];
 export function toonStudio() {
-  wachters.forEach(w => w.disconnect()); wachters = []; G.rolt = 0;
+  app.adres(); wachters.forEach(w => w.disconnect()); wachters = []; G.rolt = 0;
   const kop = u => `<header class="kop"><div><h1>Studio</h1><p class="mut">${u}</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header><div class="seg deel">${[['slot', 'Slotmachine'], ['inspo', 'Inspo-Match']].map(([k, t]) => `<button data-act="g-deel" data-v="${k}" aria-pressed="${G.deel === k}">${t}</button>`).join('')}</div>`;
   if (G.deel === 'inspo') return toonInspo(kop('Zie iets moois, draag het zelf'));
   G.ctx = maakContext(stylistOpties(vandaag())); G.schaal = null; lijsten();
@@ -61,7 +61,7 @@ export function toonStudio() {
   });
   if (kan) oordeel();
 }
-const fotoIn = async el => { const r = await fotoUrl(el.dataset.foto, 'klein').catch(() => null); if (r) { const i = new Image(); i.alt = ''; i.src = r.url; el.classList.toggle('los', !!r.los); el.replaceChildren(i, ...el.querySelectorAll('.label')); } };
+const fotoIn = async el => { const r = await fotoUrl(el.dataset.foto, 'klein').catch(() => null); if (r) { const i = new Image(); i.alt = ''; i.width = 360; i.height = 480; i.src = r.url; el.classList.toggle('los', !!r.los); el.replaceChildren(i, ...el.querySelectorAll('.label')); } };
 function gekozen(b, el) {
   if (!el.isConnected || !el.clientWidth || el.dataset.rolt) return; const id = L[b][Math.round(el.scrollLeft / el.clientWidth)] ?? null; if (id === (G.k[b] ?? null)) return;
   G.k[b] = id; if (b === 'mid') $('[data-b=top]', scherm).classList.toggle('uit', !!isKleed(id));

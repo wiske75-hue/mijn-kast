@@ -41,7 +41,7 @@ export function toonMij() {
   const m = mij(), y = blad.open ? blad.scrollTop : 0, vb = document.querySelector('.held [data-pop]'), ids = vb ? vb.dataset.pop.split(',').filter(Boolean) : [];
   const g = (t, html) => `<fieldset class="veld"><legend>${t}</legend><div class="chips">${html}</div></fieldset>`, staal = (g, v, hex, naam, aan) => `<button type="button" class="staal" data-act="mij" data-g="${g}" data-v="${h(v)}" aria-pressed="${aan}" aria-label="${h(naam)}" style="background:${hex}"></button>`;
   open('Mijn Mini-Jij', `<div class="paskamer">${pop(ids, {})}</div>
-    <label class="veld"><span>Hoe heet je? <span class="mut klein">(mag leeg blijven)</span></span><input id="mijnaam" maxlength="24" autocomplete="off" value="${h(m.naam)}"></label>
+    <label class="veld"><span>Hoe heet je? <span class="mut klein">(mag leeg blijven)</span></span><input id="mijnaam" name="mijnaam" maxlength="24" autocomplete="given-name" spellcheck="false" value="${h(m.naam)}"></label>
     ${g('Kapsel', Object.entries(HAREN).map(([k, t]) => chipje('mij', 'haar', k, t, m.haar === k)).join(''))}
     ${g(m.haar === 'hoofddoek' ? 'Kleur van de hoofddoek' : 'Haarkleur', Object.entries(HAARKLEUREN).map(([k, x]) => staal('haarkleur', k, x, k, m.haarkleur === k)).join(''))}
     ${g('Huidskleur', HUIDEN.map((x, n) => staal('huid', n, x, `Huidskleur ${n + 1} van ${HUIDEN.length}`, m.huid === n)).join(''))}

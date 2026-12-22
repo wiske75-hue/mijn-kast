@@ -3,7 +3,7 @@ import { S } from './store.js';
 import { $, scherm } from './hulp.js';
 import { pop } from './minijij.js';
 
-export const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches || !!(S.settings.app || {}).rustig;
 const RITME = { tik: 8, vast: [14, 55, 22], los: 14, roffel: [10, 35, 10, 35, 12, 35, 34], feest: [16, 60, 30] };
 export const kanTrillen = () => !!navigator.vibrate && matchMedia('(pointer:coarse)').matches;
 export function tril(soort = 'tik') {

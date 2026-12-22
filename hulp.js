@@ -65,7 +65,7 @@ export async function fotoUrl(id, maat) {
 export async function vulBeeld(el) {
   const r = await fotoUrl(el.dataset.foto, el.dataset.maat || 'klein').catch(() => null);
   if (!r || !el.isConnected) return;
-  const i = new Image(); i.alt = ''; i.src = r.url; el.classList.toggle('los', !!r.los); el.replaceChildren(i, ...el.querySelectorAll('.label'));
+  const i = new Image(); i.alt = ''; i.width = 360; i.height = 480; i.src = r.url; el.classList.toggle('los', !!r.los); el.replaceChildren(i, ...el.querySelectorAll('.label'));
 }
 export const kijker = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { kijker.unobserve(e.target); vulBeeld(e.target); } }), { rootMargin: '400px' });
 export const beelden = r => r.querySelectorAll('[data-foto]').forEach(e => kijker.observe(e));
@@ -92,7 +92,7 @@ export async function dicht(zeker) {
   blad.close();
 }
 /* ---------- Groeien: de foto in de kast wordt de foto in het venster, en omgekeerd ---------- */
-const kanGroeien = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches && document.visibilityState === 'visible';
+const kanGroeien = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches && !(S.settings.app || {}).rustig && document.visibilityState === 'visible';
 const zichtbaar = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
 let thuis = null, loopt = null;
 async function groei(van, wissel, naar) {
@@ -108,6 +108,8 @@ export async function openVanuit(van, thuisSelector, toon) {
   await groei(van, async () => { toon(); const d = $('.fotovlak .beeld', blad); if (d && d.dataset.foto) { kijker.unobserve(d); await Promise.race([vulBeeld(d).then(() => { const i = $('img', d); if (i) i.style.animation = 'none'; return i && i.decode().catch(() => {}); }), new Promise(r => setTimeout(r, 180))]); } }, () => $('.fotovlak .beeld', blad));
   if (!inVenster) thuis = thuisSelector;
 }
+/* niet ongemerkt weg terwijl je iets aan het invullen bent */
+addEventListener('beforeunload', e => { if (blad.open && vuil && vuil()) e.preventDefault(); });
 /* na het bewaren: sluiten zonder nog te vragen */
 export const isBewaard = () => { vuil = null; };
 blad.addEventListener('cancel', e => { if (e.target !== blad) return; e.preventDefault(); dicht(); });

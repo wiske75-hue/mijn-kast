@@ -50,9 +50,9 @@ export async function wisselLook(ids) {
 export const lookKaart = l => `<button class="stuk look" data-act="look" data-id="${h(l.id)}"><span class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</span><b>${h(l.naam)}</b><small>${l.stukken.length} stuks</small></button>`;
 export function toonLook(id) {
   const l = S.looks[id]; if (!l) return; const ids = l.stukken.map(s => s.itemId).filter(x => S.items[x]);
-  open(l.naam, `<div class="duo"><div class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</div>${pop(ids, {})}</div><label class="veld"><span>Naam</span><input id="looknaam" maxlength="60" value="${h(l.naam)}"></label>
+  open(l.naam, `<div class="duo"><div class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</div>${pop(ids, {})}</div><label class="veld"><span>Naam</span><input id="looknaam" name="looknaam" autocomplete="off" maxlength="60" value="${h(l.naam)}"></label>
     <div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-ids="${h(ids.join())}" data-look="${h(id)}">Dit draag ik vandaag</button><button class="knop" data-act="naar-studio" data-ids="${h(ids.join())}">In de studio</button></div>
-    <label class="veld"><span>Inplannen op</span><input id="lookdag" type="date" min="${vandaag()}"></label>
+    <label class="veld"><span>Inplannen op</span><input id="lookdag" name="lookdag" autocomplete="off" type="date" min="${vandaag()}"></label>
     ${app.boekChips(id)}
     <div class="lijst">${ids.map(x => `<button class="regel" data-act="open" data-id="${h(x)}">${beeld(S.items[x])}<span><b>${h(S.items[x].naam)}</b><small>${S.items[x].was === 'wasmand' ? 'In de was' : h(S.items[x].merk || hoofd(S.items[x].soort))}</small></span></button>`).join('')}</div>
     <button class="knop rood" data-act="look-weg" data-ids="${h(l.stukken.map(s => s.itemId).join())}">Look verwijderen</button>`);

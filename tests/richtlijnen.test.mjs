@@ -1,0 +1,19 @@
+/* Bewaakt de Web Interface Guidelines die je uit de code kan aflezen. Zie CLAUDE.md. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+const map = new URL('../', import.meta.url), lees = f => readFileSync(new URL(f, map), 'utf8');
+const js = readdirSync(map).filter(f => f.endsWith('.js')).map(f => [f, lees(f)]), css = lees('style.css'), html = lees('index.html');
+const zoek = re => js.flatMap(([f, s]) => [...s.matchAll(re)].map(m => [f, m[0], s.slice(Math.max(0, m.index - 160), m.index)]));
+test('invoervelden: naam, autocomplete en een label', () => {
+  const l = zoek(/<(?:input|textarea|select)\b[^>]*>?/g).filter(([, t]) => !/type="(file|range)"/.test(t)); assert.ok(l.length > 10);
+  for (const [f, t, voor] of l) { assert.match(t, /\bname="/, `${f}: ${t}`); assert.match(t, /autocomplete="/, `${f}: ${t}`); assert.ok(/aria-label=/.test(t) || /<label/.test(voor), `${f}: geen label bij ${t}`); }
+});
+test('voorbeeldtekst eindigt op …', () => { for (const [f, t] of zoek(/placeholder="[^"]*"/g)) assert.match(t, /…('\)\})?"$/, `${f}: ${t}`); });
+test('knoppen met enkel een icoon hebben een naam', () => { const l = zoek(/<button\b[^<]*>\$\{ic\([^)]*\)\}<\/button>/g); assert.ok(l.length > 10); for (const [f, t] of l) assert.match(t, /aria-label=/, `${f}: ${t}`); });
+test('beweging, focus en zoomen', () => {
+  assert.doesNotMatch(css, /transition:\s*all/); assert.match(css, /prefers-reduced-motion:reduce/); assert.match(css, /:focus-visible\{outline:3px/); assert.match(css, /@media\(hover:hover\)/);
+  assert.doesNotMatch(css, /transition:[^;}]*\b(width|height|top|left|margin|padding)\b/); assert.doesNotMatch(html, /user-scalable|maximum-scale/); assert.match(html, /class="naarinhoud"/);
+});
+test('kleur van de browserbalk is de achtergrond', () => { const [, a, b] = css.match(/--bg:light-dark\((#\w+),(#\w+)\)/); assert.ok(html.includes(a) && html.includes(b) && lees('manifest.webmanifest').includes(a)); });
+test('elk bestand zit in de offline voorraad', () => { const sw = lees('sw.js'); for (const [f] of js) if (f !== 'sw.js') assert.ok(sw.includes(`'${f}'`), f); });

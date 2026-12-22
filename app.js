@@ -8,7 +8,7 @@ import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVa
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, acties as aStudio } from './studio.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
-import { toonPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
+import { toonPak, pakPlek, naarPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
 import { geefSticker, acties as aBoek } from './stickerboek.js';
 import { acties as aStapel } from './stapel.js';
 import { tafereel, tril, kanTrillen } from './plezier.js';
@@ -20,7 +20,7 @@ import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, lees
 const TABS = { vandaag: 'Vandaag', kast: 'Kast', outfits: 'Studio', inpakken: 'Inpakken' };
 let tab = 'vandaag';
 app.tab = () => tab; app.boekChips = boekChips; zetBalk(jaarBalk);
-app.naarDeel = d => { tab = 'kast'; st.deel = d; history.replaceState(null, '', '#kast'); toon(); scrollTo(0, 0); };
+app.naarDeel = d => { tab = 'kast'; st.deel = d; toon(); scrollTo(0, 0); };
 const leegFilter = () => ({ seizoenen: [], kleuren: [], stijlen: [], gelegenheden: [], merken: [], was: '', lang: false });
 const st = { deel: 'kleren', zoek: '', cat: '', sorteer: 'nieuw', f: leegFilter() };
 const nFilters = () => st.f.seizoenen.length + st.f.kleuren.length + st.f.stijlen.length + st.f.gelegenheden.length + st.f.merken.length + !!st.f.was + st.f.lang;
@@ -57,13 +57,26 @@ function toonKast() {
   if (!items().length) { scherm.innerHTML = kop + `<section class="leeg">${tafereel('rek')}<h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
   if (['looks', 'selfies', 'boeken'].includes(st.deel)) { scherm.innerHTML = kop + deelHtml(st.deel); beelden(scherm); return; }
   if (st.deel === 'inzichten') { scherm.innerHTML = kop + `<h2 class="deelkop">Kast-Inzichten</h2><div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
-  scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" type="search" placeholder="Zoek op naam, merk of kleur" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
+  scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" name="zoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek op naam, merk of kleur…" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
     <div class="cats">${catKnoppen()}</div>
     <div id="rooster"></div>${oud ? '<div class="balk onderaan"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Bewaar</button></div>' : ''}<button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
   beelden($('.cats', scherm)); rooster();
 }
+/* Het adres volgt waar je bent, zodat de terugknop, herladen en een bladwijzer doen wat je verwacht. */
+const DELEN = ['looks', 'selfies', 'boeken', 'inzichten']; let stil = true;
+const plek = () => { const s = { kast: DELEN.includes(st.deel) ? st.deel : '', outfits: inInspo() ? 'inspo' : '', inpakken: pakPlek() }[tab]; return '#' + tab + (s ? '/' + s : ''); };
+app.adres = () => { const n = plek(); if (n !== location.hash) history[stil ? 'replaceState' : 'pushState'](null, '', n); };
+function leesAdres() {
+  const [t, s = ''] = location.hash.slice(1).split('/'); tab = TABS[t] ? t : 'vandaag';
+  if (tab === 'kast') st.deel = DELEN.includes(s) ? s : 'kleren'; if (tab === 'outfits') (s === 'inspo' ? naarInspo : naarSlot)(); if (tab === 'inpakken') naarPak(s);
+}
+addEventListener('popstate', () => {
+  /* eerst het open venster sluiten, dan pas terug */
+  if (blad.open) { history.pushState(null, '', plek()); if (!$('#vraag').open) dicht(); return; }
+  stil = true; leesAdres(); toon(); stil = false; scrollTo(0, 0);
+});
 function toon() {
-  telDagen();
+  telDagen(); app.adres(); document.documentElement.classList.toggle('rustig', !!(S.settings.app || {}).rustig);
   $('.pil').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-act="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
   $('.pil').style.setProperty('--n', Object.keys(TABS).indexOf(tab));
   veilig(meetTinten)();
@@ -112,19 +125,21 @@ function formulier(it, bestand) {
 }
 function tekenForm() {
   const el = $('#form'); if (!el || !F) return; const i = F.i;
+  /* de fout staat bij het veld waar ze over gaat */
+  const mis = v => F.fout && F.foutBij === v ? ` aria-invalid="true" aria-describedby="fout-${v}"><span class="fout" id="fout-${v}" role="alert">${h(F.fout)}</span>` : '>';
   el.innerHTML = `<div id="fotovak" class="veld"></div>
     ${groep('Wat is het?', Object.entries(CATS).map(([k, t]) => chip('categorie', k, t, i.categorie === k, ic(k))).join(''))}
     ${i.categorie ? groep('Soort', soortenVan(i.categorie).map(s => chip('soort', s, hoofd(s), i.soort === s, ic(s))).join('')) : ''}
     ${groep('Kleur <span class="mut klein">(eerst de hoofdkleur)</span>', KLEUREN.map(k => chip('kleuren', k.naam, hoofd(k.naam), i.kleuren.includes(k.naam), naamKleur(k.naam))).join(''))}
-    <label class="veld"><span>Naam</span><input name="naam" maxlength="80" autocomplete="off" value="${h(i.naam)}" placeholder="${h(autoNaam(i) || 'Bv. linnen hemd')}"></label>
-    <div class="twee"><label class="veld"><span>Merk</span><input name="merk" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="49,95"></label></div>
+    <label class="veld"><span>Naam</span><input name="naam" maxlength="80" autocomplete="off" value="${h(i.naam)}" placeholder="${h(autoNaam(i) || 'Bv. linnen hemd…')}"></label>
+    <div class="twee"><label class="veld"><span>Merk</span><input name="merk" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="Bv. 49,95…"${mis('prijs')}</label></div>
     <details${F.meer ? ' open' : ''}><summary>Meer details voor de stylist</summary><div>
       ${meer('Seizoen', 'seizoenen', SEIZOENEN, i.seizoenen)}${meer('Gelegenheid', 'gelegenheden', GELEGENHEDEN, i.gelegenheden)}${meer('Stijl', 'stijlen', Object.keys(STIJLEN), i.stijlen, s => STIJLEN[s].naam)}
       ${groep('Patroon', PATRONEN.map(p => chip('patroon', p, hoofd(p), i.patroon === p)).join(''))}${groep('Pasvorm', PASVORMEN.map(p => chip('pasvorm', p, hoofd(p), i.pasvorm === p)).join(''))}
       ${groep('Materiaal', MATERIALEN.map(p => chip('materiaal', p, hoofd(p), i.materiaal === p)).join(''))}${groep('Weer', chip('regenbestendig', '1', 'Kan tegen regen', i.regenbestendig) + chip('kap', '1', 'Heeft een kap', i.kap))}
-      <div class="twee"><label class="veld"><span>Al gedragen</span><input name="gedragenVooraf" inputmode="numeric" value="${h(i.gedragenVooraf || '')}" placeholder="0 keer"></label><label class="veld"><span>Gekocht op</span><input name="gekochtOp" type="date" max="${vandaag()}" value="${h(i.gekochtOp)}"></label></div>
-      <label class="veld"><span>Notitie</span><textarea name="notitie" maxlength="500">${h(i.notitie)}</textarea></label></div></details>
-    <div class="onder">${F.fout ? `<p class="fout" role="alert" style="margin-bottom:10px">${h(F.fout)}</p>` : ''}<button class="knop hoofd breed"${F.bezig ? ' disabled' : ''}>Bewaren</button></div>`;
+      <div class="twee"><label class="veld"><span>Al gedragen</span><input name="gedragenVooraf" inputmode="numeric" autocomplete="off" value="${h(i.gedragenVooraf || '')}" placeholder="Bv. 12…"${mis('gedragenVooraf')}</label><label class="veld"><span>Gekocht op</span><input name="gekochtOp" type="date" autocomplete="off" max="${vandaag()}" value="${h(i.gekochtOp)}"></label></div>
+      <label class="veld"><span>Notitie</span><textarea name="notitie" autocomplete="off" maxlength="500">${h(i.notitie)}</textarea></label></div></details>
+    <div class="onder">${F.fout && !F.foutBij ? `<p class="fout" role="alert" style="margin-bottom:10px">${h(F.fout)}</p>` : ''}<button class="knop hoofd breed"${F.bezig ? ' disabled' : ''}>Bewaren</button></div>`;
   $('details', el).ontoggle = e => { if (F) F.meer = e.target.open; };
   tekenFoto();
 }
@@ -158,7 +173,7 @@ async function knipForm(stel) {
   tekenForm();
 }
 function fChip(g, v) {
-  const i = F.i; F.vuil = true; F.fout = '';
+  const i = F.i; F.vuil = true; F.fout = F.foutBij = '';
   if (g === 'categorie') { if (i.categorie !== v) Object.assign(i, { categorie: v, soort: '' }); }
   else if (g === 'soort') { if (F.nieuw) F.i = metSoort(i, v); else i.soort = v; }
   else if (g === 'patroon' || g === 'pasvorm') i[g] = v;
@@ -168,10 +183,10 @@ function fChip(g, v) {
   tekenForm(); const b = blad.querySelector(`[data-g="${g}"][data-v="${CSS.escape(v)}"]`); if (b) b.focus({ preventScroll: true });
 }
 async function bewaarForm() {
-  const f = F; if (!f || f.bezig) return; const i = { ...f.i }, mis = t => { f.fout = t; tekenForm(); };
+  const f = F; if (!f || f.bezig) return; const i = { ...f.i }, mis = (t, veld) => { f.fout = t; f.foutBij = veld; if (veld === 'gedragenVooraf') f.meer = true; tekenForm(); const e = veld ? $(`[name=${veld}]`, blad) : $('[data-g=categorie]', blad); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center' }); } };
   if (!i.categorie) return mis('Duid eerst aan wat voor kledingstuk het is.');
-  i.prijsCent = leesPrijs(f.prijs); if (Number.isNaN(i.prijsCent)) return mis('Die prijs klopt niet. Schrijf bijvoorbeeld 49,95.');
-  const n = String(i.gedragenVooraf || 0).trim(); if (!/^\d{1,4}$/.test(n)) return mis('“Al gedragen” moet een getal zijn.');
+  i.prijsCent = leesPrijs(f.prijs); if (Number.isNaN(i.prijsCent)) return mis('Die prijs klopt niet. Schrijf bijvoorbeeld 49,95.', 'prijs');
+  const n = String(i.gedragenVooraf || 0).trim(); if (!/^\d{1,4}$/.test(n)) return mis('“Al gedragen” moet een getal zijn, bijvoorbeeld 12.', 'gedragenVooraf');
   i.gedragenVooraf = +n; i.naam = i.naam.trim() || autoNaam(i); i.merk = i.merk.trim(); i.notitie = i.notitie.trim();
   f.bezig = 'Bewaren…'; let nf = null;
   try {
@@ -193,9 +208,9 @@ function bulk(bestanden) {
 const qVan = n => Q && Q.l.find(x => x.n === n);
 function qRij(n) {
   const x = Q.l.find(y => (y.n ?? (y.n = Q.l.indexOf(y))) === n), el = $(`.bulk[data-n="${n}"]`); if (!x || !el) return; const i = x.i;
-  el.innerHTML = `<div class="beeld t-${h(i.categorie)}${x.geknipt ? ' los' : ''}">${x.url ? `<img alt="" src="${x.url}">` : ''}${x.klaar ? '' : `<div class="bezig">${x.nu ? 'Bezig' : 'Wacht'}</div>`}</div><div>
-    <select data-q="soort" aria-label="Soort kledingstuk"><option value="">Wat is het?</option>${Object.entries(CATS).map(([c, t]) => `<optgroup label="${h(t)}">${soortenVan(c).map(s => `<option value="${h(s)}"${i.soort === s ? ' selected' : ''}>${h(hoofd(s))}</option>`).join('')}<option value="cat:${c}"${i.categorie === c && !i.soort ? ' selected' : ''}>Iets anders (${h(t.toLowerCase())})</option></optgroup>`).join('')}</select>
-    <select data-q="kleur" aria-label="Hoofdkleur"><option value="">Kleur</option>${KLEUREN.map(k => `<option${i.kleuren[0] === k.naam ? ' selected' : ''} value="${k.naam}">${hoofd(k.naam)}</option>`).join('')}</select>
+  el.innerHTML = `<div class="beeld t-${h(i.categorie)}${x.geknipt ? ' los' : ''}">${x.url ? `<img alt="" src="${x.url}">` : ''}${x.klaar ? '' : `<div class="bezig">${x.nu ? 'Bezig…' : 'Wacht…'}</div>`}</div><div>
+    <select name="soort" autocomplete="off" data-q="soort" aria-label="Soort kledingstuk"><option value="">Wat is het?</option>${Object.entries(CATS).map(([c, t]) => `<optgroup label="${h(t)}">${soortenVan(c).map(s => `<option value="${h(s)}"${i.soort === s ? ' selected' : ''}>${h(hoofd(s))}</option>`).join('')}<option value="cat:${c}"${i.categorie === c && !i.soort ? ' selected' : ''}>Iets anders (${h(t.toLowerCase())})</option></optgroup>`).join('')}</select>
+    <select name="kleur" autocomplete="off" data-q="kleur" aria-label="Hoofdkleur"><option value="">Kleur</option>${KLEUREN.map(k => `<option${i.kleuren[0] === k.naam ? ' selected' : ''} value="${k.naam}">${hoofd(k.naam)}</option>`).join('')}</select>
     ${x.fout ? `<p class="fout">${h(x.fout)}</p>` : ''}<div class="rij">${x.los && x.gewoon ? `<button class="mini" data-act="q-wissel" data-n="${n}">${x.geknipt ? 'Gewone foto' : 'Uitgeknipt'}</button>` : ''}<button class="mini" data-act="q-weg" data-n="${n}">Overslaan</button></div></div>`;
 }
 function qKop() {
@@ -246,7 +261,7 @@ function toonFilters() {
 async function instellingen() {
   let ruimte = ''; try { const e = await navigator.storage.estimate(), vast = await navigator.storage.persisted(); ruimte = `Deze app en andere apps op hetzelfde adres gebruiken samen ${(e.usage / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} MB. ${vast ? 'Android ruimt je kast niet vanzelf op.' : 'Zet de app op je startscherm, zodat Android je kast niet vanzelf opruimt.'}`; } catch { /* niet beschikbaar */ }
   const b = (S.settings.app || {}).backup;
-  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section>${kanTrillen() ? `<section class="veld"><h3>Trillen</h3><p class="mut">Een zachte tik bij het kiezen en vastzetten.</p><div class="chips"><button class="chip" data-act="zet-tril" aria-pressed="${(S.settings.app || {}).tril !== false}">Aan</button></div></section>` : ''}<section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo, en bij een reis ook je reisdata.</p></section>`);
+  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section>${kanTrillen() ? `<section class="veld"><h3>Trillen</h3><p class="mut">Een zachte tik bij het kiezen en vastzetten.</p><div class="chips"><button class="chip" data-act="zet-tril" aria-pressed="${(S.settings.app || {}).tril !== false}">Aan</button></div></section>` : ''}<section class="veld"><h3>Beweging</h3><p class="mut">Zet de animaties van Mini-Jij, het weer en de knoppen stil.</p><div class="chips"><button class="chip" data-act="zet-rustig" aria-pressed="${!!(S.settings.app || {}).rustig}">Animaties stilzetten</button></div></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo, en bij een reis ook je reisdata.</p></section>`);
 }
 let bkBezig = false;
 async function backup() {
@@ -275,6 +290,7 @@ const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 /* een nieuw scherm schuift zacht binnen; daarna moet elk hertekenen weer meteen zijn */
 let binnenT; const binnen = () => { scherm.classList.add('binnen'); clearTimeout(binnenT); binnenT = setTimeout(() => scherm.classList.remove('binnen'), 380); };
 const A = {
+  'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-pressed', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-pressed', aan); tril('vast'); },
   ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
@@ -287,7 +303,7 @@ const A = {
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },
   'i-toon': d => { st.deel = 'kleren'; st.cat = ''; st.zoek = ''; st.f = { ...leegFilter(), kleuren: kleurenVan(d.v) }; toon(); scrollTo(0, 0); },
-  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); history.replaceState(null, '', '#' + tab); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
+  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
   cat: d => { st.cat = d.v; scherm.querySelectorAll('[data-act=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.cat)); rooster(); },
   open: (d, b) => openVanuit($('.beeld', b), `.stuk[data-id="${CSS.escape(d.id)}"] .beeld, .stickers [data-id="${CSS.escape(d.id)}"] .beeld`, () => toonStuk(d.id)), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
   terug: () => kiesBestand({ accept: '.zip,application/zip' }, l => terugzetten(l[0])),
@@ -310,6 +326,7 @@ const A = {
 /* een bewaarde uitgeknipte foto opnieuw openen mét doorzichtige achtergrond */
 async function doorzichtig(blob) { const b = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); b.close(); return c; }
 
+$('.naarinhoud').onclick = e => { e.preventDefault(); scherm.focus(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) veilig(f)(b.dataset, b); });
 document.addEventListener('submit', e => { e.preventDefault(); const id = e.target.id; if (id === 'form') veilig(bewaarForm)(); else if (id === 'vraagform') { $('#svraag').blur(); vraagStylist($('#svraag').value); } else if (id === 'reisform') veilig(bewaarReis)(); else if (id === 'pakform') veilig(pakSubmit)(); else if (id === 'plaatsform') veilig(zoekPlaatsen)($('#plaatsnaam').value); });
 document.addEventListener('input', e => {
@@ -323,7 +340,7 @@ document.addEventListener('dragover', e => { if (opInspo(e)) e.preventDefault();
 document.addEventListener('drop', e => { if (!opInspo(e)) return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) veilig(nieuweInspo)(f); });
 /* een foto die je vanuit een andere app deelde: de service worker legde ze even klaar */
 async function gedeeld() {
-  if (!new URLSearchParams(location.search).has('gedeeld')) return; history.replaceState(null, '', './#outfits'); tab = 'outfits'; naarInspo(); toon();
+  if (!new URLSearchParams(location.search).has('gedeeld')) return; history.replaceState(null, '', './#outfits/inspo'); tab = 'outfits'; naarInspo(); toon();
   const c = await caches.open('mijn-kast-gedeeld'), r = await c.match('foto'); await caches.delete('mijn-kast-gedeeld');
   if (!r) return toast('Die app deelde enkel een link. Maak een screenshot en deel die met Mijn Kast.', null, null, 7000);
   await nieuweInspo(await r.blob());
@@ -343,8 +360,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 addEventListener('resize', () => { if (tab === 'outfits' && innerWidth !== breedte && !blad.open) toon(); breedte = innerWidth; });
 let breedte = innerWidth;
 bijWijziging(veilig(async () => { await laad(); toon(); }));
-if (TABS[location.hash.slice(1)]) tab = location.hash.slice(1);
-try { await laad(); toon(); ruimFotosOp().catch(() => {}); veilig(gedeeld)(); }
+try { await laad(); if (location.hash) leesAdres(); toon(); stil = false; ruimFotosOp().catch(() => {}); veilig(gedeeld)(); }
 catch (e) { console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Je kast gaat niet open</h2><p class="mut">De browser geeft geen toegang tot de opslag. Gebruik je een privévenster? Open de app dan in een gewoon venster.</p></section>'; }
 
 if ('serviceWorker' in navigator) {
