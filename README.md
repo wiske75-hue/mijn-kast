@@ -6,11 +6,12 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 
 - **Mini-Jij:** een SVG-poppetje dat dezelfde soort kleding aantrekt als je outfit, in de tinten die de app in je eigen foto's meet, en dat meegaat met het weer (paraplu, kap, sjaal, muts, zonnebril). Kapsel, haarkleur en huidskleur kies je zelf.
 - **Vandaag:** weer via Open-Meteo, een stylist die outfits uit je eigen kast voorstelt en uitlegt waarom, je outfit noteren, stukken in de was doen en outfits klaarzetten voor de komende dagen.
+- **Drie knoppen:** Dit wordt het, Iets anders of Verras me. Kies je een outfit, dan springt Mini-Jij als sticker op de dag. Trillen kan uit bij de instellingen en alles volgt "minder beweging".
 - **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
 - **Mijn stijl:** stijlen, doelen, kleurtype (lente, zomer, herfst, winter), vijf lievelingskleuren en kleuren die je liever niet draagt.
 - **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.
 - **Kast-Inzichten:** kleurbubbels, stijlbalans, beste investeringen en kandidaten voor Vinted of de Kringwinkel.
-- **Inspo-Match:** een foto van een outfit uploaden of plakken, de kleuren eruit halen, aanduiden welke stukken erop staan en zien welke van je eigen stukken het dichtst komen, met wat er nog ontbreekt.
+- **Inspo-Match:** een foto van een outfit kiezen, plakken of (op Android) delen vanuit een andere app. De app zoekt zelf de stukken op de foto, je versleept een bolletje als er iets niet klopt, en je ziet welke van je eigen stukken het dichtst komen en wat er nog ontbreekt.
 - **Stylistregels:** verhoudingen, ton-sur-ton, kleurensandwich en "Shop je eigen kast" voor vergeten stukken.
 - **Profiel:** tellers voor stuks, outfits, selfies en lookbooks, en een voortgangsbalk met wat je nog kan doen.
 - **Favorieten en verbergen:** een hartje geeft een stuk voorrang, met het oog stelt de stylist het niet meer voor.
@@ -44,6 +45,7 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `foto.js` | Verkleinen, bijsnijden en kleurherkenning |
 | `knip.js`, `knip-worker.js`, `vendor/knip/` | Achtergrond verwijderen op het toestel |
 | `poppetje.js`, `minijij.js` | Mini-Jij: de tekening en het aankleden |
+| `plezier.js` | Viering, trillen, poses en taferelen op lege schermen |
 | `inspo.js`, `inspo-scherm.js` | Inspo-Match: rekenwerk en scherm |
 | `stylist.js` | Soorten, kleuren, stijlen en stylistregels |
 | `vandaag.js`, `studio.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |

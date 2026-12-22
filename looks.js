@@ -3,6 +3,7 @@ import { S, put, del, putAlle } from './store.js';
 import { stelVoor, REGELS, seizoenVan, paarGewichten, LEEG_PROFIEL, soortInfo } from './stylist.js';
 import { $, h, hoofd, ic, nieuwId, vandaag, dagNr, laatst, items, beeld, toast, veilig, open, dicht, blad, app, datum } from './hulp.js';
 import { pop } from './minijij.js';
+import { vier, tril } from './plezier.js';
 
 export const profiel = () => ({ ...LEEG_PROFIEL, ...(S.settings.profiel || {}) });
 export const weerOp = dag => { const w = (S.settings.weer || {}).data; return w && w.dagen && w.dagen[dag] || null; };
@@ -42,7 +43,7 @@ export async function wisselLook(ids) {
   const its = ids.map(id => S.items[id]).filter(Boolean), kern = its.filter(i => i.categorie !== 'accessoire' && i.categorie !== 'tas');
   const deel = k => { const s = (kern[0] || {})[k] || []; return s.filter(x => kern.every(i => !(i[k] || []).length || i[k].includes(x))); };
   const n = { id: nieuwId(), naam: lookNaam(ids), achtergrond: ['lila', 'pist', 'boter', 'perzik', 'roze', 'lucht'][Object.keys(S.looks).length % 6], stijlen: deel('stijlen'), seizoenen: deel('seizoenen'), stukken: plaats(ids), gemaakt: vandaag() };
-  await put('looks', n.id, n); await put('meningen', mid, { itemIds: ids, goed: true });
+  tril('vast'); await put('looks', n.id, n); await put('meningen', mid, { itemIds: ids, goed: true });
   app.toon(); toast(`“${n.naam}” bewaard`, 'Naam geven', () => toonLook(n.id)); return true;
 }
 export const lookKaart = l => `<button class="stuk look" data-act="look" data-id="${h(l.id)}"><span class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</span><b>${h(l.naam)}</b><small>${l.stukken.length} stuks</small></button>`;
@@ -84,9 +85,9 @@ export const acties = {
   look: d => toonLook(d.id), style: d => styleDit(d.id, +d.zaad || 0),
   hart: async (d, b) => { const aan = await wisselLook(ids(d)); if (b.isConnected) { b.setAttribute('aria-pressed', aan); b.setAttribute('aria-label', aan ? 'Look verwijderen' : 'Als look bewaren'); } },
   'look-weg': async d => { await dicht(true); if (lookVan(ids(d))) await wisselLook(ids(d)); },
-  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v); if (blad.open) await dicht(true); app.toon(); if (v) return toast(`Ingepland op ${datum(dag)}`); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
+  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v); if (blad.open) await dicht(true); app.toon(); if (app.tab() === 'vandaag') scrollTo(0, 0); vier(dag); if (v) return toast(`Ingepland op ${datum(dag)}`); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
   niks: async d => { await put('meningen', 'look-' + sleutel(ids(d)).slice(0, 200), { itemIds: ids(d), goed: false }); if (blad.open) await dicht(true); app.toon(); toast('Begrepen, dat stel ik minder voor'); },
-  'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
+  'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) vier(d.dag), toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
   'o-weg': async d => { const oud = S.dagen[d.dag]; await wijzigDag(d.dag, l => l.filter(o => o.id !== d.id)); toast('Outfit verwijderd', 'Ongedaan maken', veilig(async () => { await put('dagen', d.dag, oud); app.toon(); })); },
   'o-was': async d => {
     const o = S.dagen[d.dag].outfits.find(o => o.id === d.id), l = o.itemIds.map(x => S.items[x]).filter(i => i && i.was !== 'wasmand' && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie) && !soortInfo(i).laag);

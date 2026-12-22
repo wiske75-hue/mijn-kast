@@ -9,7 +9,8 @@ function vraag(pixels) {
   return new Promise((res, rej) => { wacht.set(++nr, [res, rej]); w.postMessage({ nr, pixels }, [pixels.buffer]); });
 }
 export function stopKnip() { if (w && !wacht.size) { w.terminate(); w = null; } }
-export async function knipUit(bron) {
+/* waar staat het onderwerp? Een vlak van 320 × 320, over de hele foto uitgerekt */
+export async function masker(bron) {
   const N = 320, k = document.createElement('canvas'); k.width = k.height = N;
   const g = k.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bron, 0, 0, N, N);
   let r;
@@ -19,6 +20,10 @@ export async function knipUit(bron) {
   /* masker iets harder maken: weg met de waas, zachte rand behouden */
   const md = new ImageData(N, N); for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(1, (r.masker[i] / 255 - .25) / .5)); md.data[i * 4 + 3] = v * v * (3 - 2 * v) * 255; }
   g.putImageData(md, 0, 0);
+  return { N, k, md };
+}
+export async function knipUit(bron) {
+  const { N, k, md } = await masker(bron);
   const c = document.createElement('canvas'); c.width = bron.width; c.height = bron.height; const d = c.getContext('2d');
   d.imageSmoothingQuality = 'high'; d.drawImage(k, 0, 0, c.width, c.height); d.globalCompositeOperation = 'source-in'; d.drawImage(bron, 0, 0);
   /* bijsnijden rond het stuk */

@@ -70,6 +70,6 @@ export function advies(w) {
 export function weerSpul(w) {
   if (!w) return {};
   const nat = w.regen > 40 && !w.sneeuw, storm = w.vlagen >= 50, zon = !nat && !w.sneeuw && w.code <= 1;
-  return { plu: nat && !storm, kap: nat && storm, muts: !!w.sneeuw, sjaal: w.voelt < 8, bril: zon };
+  return { plu: nat && !storm, kap: nat && storm, muts: !!w.sneeuw, sjaal: w.voelt < 8, bril: zon, wind: w.vlagen >= 38, koud: w.voelt < 2, heet: w.voelt >= 26 };
 }
-export const kortAdvies = s => s.plu ? 'Neem je paraplu mee!' : s.kap ? 'Kap op, te veel wind voor een paraplu!' : s.muts ? 'Sneeuw! Warm inpakken.' : s.sjaal && s.bril ? 'Koud maar zonnig!' : s.sjaal ? 'Brr, sjaal om!' : s.bril ? 'Zonnebril op!' : 'Fijn outfitweer!';
+export const kortAdvies = s => s.plu && s.wind ? 'Hou je paraplu goed vast!' : s.plu ? 'Neem je paraplu mee!' : s.kap ? 'Kap op, te veel wind voor een paraplu!' : s.muts ? 'Sneeuw! Warm inpakken.' : s.koud ? 'Brr, ijskoud! Pak je goed in.' : s.heet ? 'Pfff, warm! Hou het luchtig.' : s.sjaal && s.bril ? 'Koud maar zonnig!' : s.sjaal ? 'Brr, sjaal om!' : s.wind ? 'Hou je haar vast, het waait!' : s.bril ? 'Zonnebril op!' : 'Fijn outfitweer!';

@@ -6,9 +6,10 @@ import { maakBackup, leesBackup } from './backup.js';
 import { meetTinten, acties as aMij } from './minijij.js';
 import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
-import { toonStudio, naarStudio, naarSlot, inInspo, acties as aStudio } from './studio.js';
+import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, acties as aStudio } from './studio.js';
 import { profielKop, deelHtml, boekChips, jaarBalk, nieuweSelfie, acties as aProfiel } from './profiel.js';
 import { toonPak, bewaarReis, pakSubmit, acties as aPak } from './pak-scherm.js';
+import { tafereel, tril, kanTrillen } from './plezier.js';
 import { inzichten, zetBalk, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, acties as aLooks } from './looks.js';
 import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, openVanuit, isBewaard } from './hulp.js';
@@ -51,7 +52,7 @@ function toonKast() {
   const n = items().filter(i => !i.gearchiveerd).length;
   const bk = S.settings.app || {}, oud = n >= 5 && (!bk.backup || Date.now() - bk.backup > 14 * 864e5);
   const kop = items().length ? profielKop(st.deel, n, oud) : `<header class="kop"><div><h1>Mijn kast</h1><p class="mut">Je digitale garderobe</p></div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>`;
-  if (!items().length) { scherm.innerHTML = kop + `<section class="leeg"><div class="bubbels"><span>${ic('bovenstuk')}</span><span>${ic('kleedje')}</span><span>${ic('schoenen')}</span></div><h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
+  if (!items().length) { scherm.innerHTML = kop + `<section class="leeg">${tafereel('rek')}<h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
   if (['looks', 'selfies', 'boeken'].includes(st.deel)) { scherm.innerHTML = kop + deelHtml(st.deel); beelden(scherm); return; }
   if (st.deel === 'inzichten') { scherm.innerHTML = kop + `<h2 class="deelkop">Kast-Inzichten</h2><div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
   scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" type="search" placeholder="Zoek op naam, merk of kleur" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
@@ -243,7 +244,7 @@ function toonFilters() {
 async function instellingen() {
   let ruimte = ''; try { const e = await navigator.storage.estimate(), vast = await navigator.storage.persisted(); ruimte = `Deze app en andere apps op hetzelfde adres gebruiken samen ${(e.usage / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} MB. ${vast ? 'Android ruimt je kast niet vanzelf op.' : 'Zet de app op je startscherm, zodat Android je kast niet vanzelf opruimt.'}`; } catch { /* niet beschikbaar */ }
   const b = (S.settings.app || {}).backup;
-  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo, en bij een reis ook je reisdata.</p></section>`);
+  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section>${kanTrillen() ? `<section class="veld"><h3>Trillen</h3><p class="mut">Een zachte tik bij het kiezen en vastzetten.</p><div class="chips"><button class="chip" data-act="zet-tril" aria-pressed="${(S.settings.app || {}).tril !== false}">Aan</button></div></section>` : ''}<section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo, en bij een reis ook je reisdata.</p></section>`);
 }
 let bkBezig = false;
 async function backup() {
@@ -272,6 +273,7 @@ const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 /* een nieuw scherm schuift zacht binnen; daarna moet elk hertekenen weer meteen zijn */
 let binnenT; const binnen = () => { scherm.classList.add('binnen'); clearTimeout(binnenT); binnenT = setTimeout(() => scherm.classList.remove('binnen'), 380); };
 const A = {
+  'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-pressed', aan); tril('vast'); },
   ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
@@ -283,7 +285,7 @@ const A = {
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },
   'i-toon': d => { st.deel = 'kleren'; st.cat = ''; st.zoek = ''; st.f = { ...leegFilter(), kleuren: kleurenVan(d.v) }; toon(); scrollTo(0, 0); },
-  tab: d => { const nieuw = tab !== d.v; tab = d.v; history.replaceState(null, '', '#' + tab); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
+  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); history.replaceState(null, '', '#' + tab); toon(); scrollTo(0, 0); if (nieuw) binnen(); },
   cat: d => { st.cat = d.v; scherm.querySelectorAll('[data-act=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.cat)); rooster(); },
   open: (d, b) => openVanuit($('.beeld', b), `.stuk[data-id="${CSS.escape(d.id)}"] .beeld, .stickers [data-id="${CSS.escape(d.id)}"] .beeld`, () => toonStuk(d.id)), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
   terug: () => kiesBestand({ accept: '.zip,application/zip' }, l => terugzetten(l[0])),
@@ -313,6 +315,17 @@ document.addEventListener('input', e => {
   if (t.id === 'zoek') { st.zoek = t.value; rooster(); }
   else if (F && t.form && t.form.id === 'form') { F.vuil = true; if (t.name === 'zoom') { F.stand.zoom = +t.value; F.verf(); } else if (t.name === 'prijs') F.prijs = t.value; else if (t.name) F.i[t.name] = t.value; }
 });
+/* een foto laten vallen op Inspo-Match (computer) */
+const opInspo = e => tab === 'outfits' && inInspo() && !blad.open && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragover', e => { if (opInspo(e)) e.preventDefault(); });
+document.addEventListener('drop', e => { if (!opInspo(e)) return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) veilig(nieuweInspo)(f); });
+/* een foto die je vanuit een andere app deelde: de service worker legde ze even klaar */
+async function gedeeld() {
+  if (!new URLSearchParams(location.search).has('gedeeld')) return; history.replaceState(null, '', './#outfits'); tab = 'outfits'; naarInspo(); toon();
+  const c = await caches.open('mijn-kast-gedeeld'), r = await c.match('foto'); await caches.delete('mijn-kast-gedeeld');
+  if (!r) return toast('Die app deelde enkel een link. Maak een screenshot en deel die met Mijn Kast.', null, null, 7000);
+  await nieuweInspo(await r.blob());
+}
 document.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(f => f.type.startsWith('image/')); if (f && tab === 'outfits' && inInspo() && !blad.open) { e.preventDefault(); veilig(nieuweInspo)(f); } });
 document.addEventListener('change', e => {
   const t = e.target, q = t.dataset.q; if (!q || !Q) return; const x = qVan(+t.closest('.bulk').dataset.n);
@@ -329,7 +342,7 @@ addEventListener('resize', () => { if (tab === 'outfits' && innerWidth !== breed
 let breedte = innerWidth;
 bijWijziging(veilig(async () => { await laad(); toon(); }));
 if (TABS[location.hash.slice(1)]) tab = location.hash.slice(1);
-try { await laad(); toon(); ruimFotosOp().catch(() => {}); }
+try { await laad(); toon(); ruimFotosOp().catch(() => {}); veilig(gedeeld)(); }
 catch (e) { console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Je kast gaat niet open</h2><p class="mut">De browser geeft geen toegang tot de opslag. Gebruik je een privévenster? Open de app dan in een gewoon venster.</p></section>'; }
 
 if ('serviceWorker' in navigator) {

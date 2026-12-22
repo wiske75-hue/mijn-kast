@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lijktOp, match, omschrijf } from '../inspo.js';
+import { lijktOp, match, omschrijf, leesLook } from '../inspo.js';
 import { SOORTEN, tonSurTon, sandwich, vergeten, stelVoor, leesVraag, KLEUR } from '../stylist.js';
 import { zonderAchtergrond, kleurNaam } from '../foto.js';
 let n = 0;
@@ -45,4 +45,24 @@ test('op vraag volgt elk voorstel de gekozen kleurregel', () => {
 test('vergeten stukken: in seizoen, schoon, elk uit een andere categorie', () => {
   const kast = [it('trui', 'rood', { d: 90 }), it('hemd', 'wit', { d: null }), it('jeans', 'denim', { d: 200 }), it('jeans', 'zwart', { d: 2 }), it('short', 'wit', { d: null, seizoenen: ['zomer'] }), it('sneakers', 'wit', { d: 60, was: 'wasmand' })];
   const v = vergeten(kast, { seizoen: 'winter', dagen: i => i.d }); assert.equal(v.length, 2); assert.equal(new Set(v.map(x => x.i.categorie)).size, 2); assert.ok(v.every(x => x.d == null || x.d >= 45));
+});
+test('zonder soort telt elk stuk van de groep, op kleur', () => {
+  const kast = [it('blouse', 'rood'), it('trui', 'groen'), it('jeans', 'denim'), it('midirok', 'zwart'), it('blazer', 'groen'), it('bottines', 'zwart')], m = match([{ groep: 'top', kleur: KLEUR.groen.hex }, { groep: 'rok', kleur: KLEUR.zwart.hex }, { groep: 'jas', kleur: KLEUR.groen.hex }, { groep: 'schoenen', kleur: KLEUR.zwart.hex }], kast);
+  assert.deepEqual(m.itemIds, [kast[1], kast[3], kast[4], kast[5]].map(i => i.id)); assert.ok(m.procent > 88 && m.procent < 100);
+  assert.equal(omschrijf({ groep: 'top', kleur: KLEUR.wit.hex }), 'een wit bovenstuk'); assert.equal(omschrijf({ groep: 'schoenen', kleur: KLEUR.zwart.hex }), 'zwarte schoenen'); assert.equal(omschrijf({ groep: 'jas', kleur: KLEUR.beige.hex }), 'een beige jas of blazer');
+});
+const figuur = (delen, b = 60, h = 90) => { const d = new Uint8ClampedArray(b * h * 4).fill(255), v = new Uint8Array(b * h); for (const [x0, y0, x1, y1, c] of delen) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { d.set([...c, 255], (y * b + x) * 4); v[y * b + x] = 1; } return [d, v, b, h]; };
+const HUID = [230, 183, 150], HAAR = [90, 60, 40];
+test('leest bovenstuk, broek en schoenen uit een foto', () => {
+  const r = leesLook(...figuur([[25, 5, 35, 8, HAAR], [25, 8, 35, 18, HUID], [20, 18, 40, 45, [180, 30, 40]], [22, 45, 38, 80, [40, 60, 110]], [21, 80, 39, 86, [250, 250, 248]]]));
+  assert.deepEqual(r.map(s => s.groep), ['top', 'broek', 'schoenen']); assert.deepEqual(r.map(s => kleurNaam(s.kleur)).map((k, i) => [/rood|bordeaux/, /marine|blauw|denim/, /wit|ecru/][i].test(k)), [true, true, true]);
+  assert.ok(r[0].punt[1] < r[1].punt[1] && r[1].punt[1] < r[2].punt[1]);
+});
+test('blote benen: een kleedje, of een rok bij een andere kleur', () => {
+  const f = rok => leesLook(...figuur([[25, 5, 35, 18, HUID], [20, 18, 40, 40, [20, 90, 60]], [18, 40, 42, 52, rok], [23, 52, 37, 81, HUID], [22, 81, 38, 86, [20, 20, 20]]])).map(s => s.groep);
+  assert.deepEqual(f([20, 90, 60]), ['kleedje', 'schoenen']); assert.deepEqual(f([20, 20, 24]), ['top', 'rok', 'schoenen']); assert.deepEqual(leesLook(new Uint8ClampedArray(400), new Uint8Array(100), 10, 10), []);
+});
+test('een broek op de foto is geen short', () => {
+  const s = it('short', 'denim'), j = it('jeans', 'marine'); assert.equal(match([{ groep: 'broek', kleur: KLEUR.denim.hex }], [s, j]).itemIds[0], j.id);
+  assert.equal(match([{ soort: 'short', kleur: KLEUR.denim.hex }], [s, j]).itemIds[0], s.id);
 });

@@ -4,6 +4,7 @@ import { openFoto, maakInspo } from './foto.js';
 import { jaren, jaarOverzicht, voortgang } from './jaar.js';
 import { $, h, hoofd, ic, nieuwId, items, beeld, fotoUrl, toast, veilig, open, dicht, blad, app, vandaag, dagNr, datum, chipje } from './hulp.js';
 import { lookKaart } from './looks.js';
+import { tafereel } from './plezier.js';
 import { pop, mij } from './minijij.js';
 
 const lijst = k => Object.values(S[k]), nieuwste = l => l.sort((a, b) => b.id.localeCompare(a.id)), meerv = (n, e, m) => `${n} ${n === 1 ? e : m}`;
@@ -32,7 +33,7 @@ export function toonProfiel() {
 }
 
 /* ---------- Looks, selfies en lookbooks (delen van de Kast) ---------- */
-const leeg = (i, t, u, knop) => `<section class="leeg"><div class="bubbels"><span>${ic(i[0])}</span><span>${ic(i[1])}</span><span>${ic(i[2])}</span></div><h2>${t}</h2><p class="mut">${u}</p>${knop}</section>`;
+const leeg = (i, t, u, knop) => `<section class="leeg">${tafereel(i)}<h2>${t}</h2><p class="mut">${u}</p>${knop}</section>`;
 const selfieKaart = s => `<button class="polaroid zelf" data-act="selfie-open" data-id="${h(s.id)}" aria-label="Selfie van ${h(datum(s.dag))}"><span class="beeld" data-foto="${h(s.fotoId)}">${ic('camera')}</span><small>${h(new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dagNr(s.dag) * 864e5))}</small></button>`;
 export const selfiesVan = dag => lijst('selfies').filter(s => s.dag === dag).sort((a, b) => a.id.localeCompare(b.id));
 export const selfieStrook = dag => { const l = selfiesVan(dag); return dag > vandaag() ? '' : `<div class="selfies">${l.map(selfieKaart).join('')}<button class="${l.length ? 'polaroid bij' : 'knop breed'}" data-act="selfie" data-dag="${dag}">${ic('camera')}${l.length ? '<small>Nog één</small>' : 'Outfitselfie toevoegen'}</button></div>`; };
@@ -44,17 +45,17 @@ const mini = l => `<span class="minilook">${l.stukken.map(s => S.items[s.itemId]
 export function deelHtml(deel) {
   if (deel === 'looks') {
     const l = nieuwste(lijst('looks'));
-    return l.length ? `<div class="kop2 deelkop"><h2>Mijn outfits</h2><button class="knop klein" data-act="naar-slot">Nieuwe maken</button></div><div class="rooster">${l.map(lookKaart).join('')}</div>` : leeg(['hart', 'outfits', 'mij'], 'Nog geen outfits', 'Tik op een hartje bij een voorstel, of stel er zelf één samen in de slotmachine.', '<button class="knop hoofd" data-act="naar-slot">Naar de slotmachine</button>');
+    return l.length ? `<div class="kop2 deelkop"><h2>Mijn outfits</h2><button class="knop klein" data-act="naar-slot">Nieuwe maken</button></div><div class="rooster">${l.map(lookKaart).join('')}</div>` : leeg('rek', 'Nog geen outfits', 'Tik op een hartje bij een voorstel, of stel er zelf één samen in de slotmachine.', '<button class="knop hoofd" data-act="naar-slot">Naar de slotmachine</button>');
   }
   if (deel === 'selfies') {
     const l = lijst('selfies').sort((a, b) => b.dag.localeCompare(a.dag) || b.id.localeCompare(a.id)), m = new Map(); l.forEach(s => { const k = s.dag.slice(0, 7); m.set(k, [...(m.get(k) || []), s]); });
-    return l.length ? `<div class="kop2 deelkop"><h2>Outfitselfies</h2><button class="knop klein" data-act="selfie">Toevoegen</button></div>${[...m].map(([k, r]) => `<section class="maand"><h3>${h(hoofd(new Intl.DateTimeFormat('nl-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dagNr(k + '-01') * 864e5)))}</h3><div class="inspolijst">${r.map(selfieKaart).join('')}</div></section>`).join('')}` : leeg(['camera', 'mij', 'hart'], 'Nog geen selfies', 'Neem elke dag een foto van je outfit. Zo zie je later wat je echt graag droeg. Je selfies blijven op je toestel.', `<button class="knop hoofd" data-act="selfie">${ic('camera')}Selfie toevoegen</button>`);
+    return l.length ? `<div class="kop2 deelkop"><h2>Outfitselfies</h2><button class="knop klein" data-act="selfie">Toevoegen</button></div>${[...m].map(([k, r]) => `<section class="maand"><h3>${h(hoofd(new Intl.DateTimeFormat('nl-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dagNr(k + '-01') * 864e5)))}</h3><div class="inspolijst">${r.map(selfieKaart).join('')}</div></section>`).join('')}` : leeg('lijst', 'Nog geen selfies', 'Neem elke dag een foto van je outfit. Zo zie je later wat je echt graag droeg. Je selfies blijven op je toestel.', `<button class="knop hoofd" data-act="selfie">${ic('camera')}Selfie toevoegen</button>`);
   }
   const b = B.id && S.boeken[B.id];
   if (b) { const l = looksVan(b);
     return `<div class="deelkop"><button class="mini terug" data-act="boek">${ic('links')}Alle lookbooks</button><div class="kop2"><h2>${h(b.naam)}</h2><button class="rond" data-act="boek-pas" data-id="${h(b.id)}" aria-label="Lookbook aanpassen">${ic('pen')}</button></div></div>${l.length ? `<div class="rooster">${l.map(lookKaart).join('')}</div>` : `<section class="leeg"><h2>Nog leeg</h2><p class="mut">Kies welke outfits in dit lookbook horen.</p></section>`}<button class="knop breed deelknop" data-act="boek-kies" data-id="${h(b.id)}">${ic('plus')}Outfits kiezen</button>`; }
   const l = nieuwste(lijst('boeken'));
-  return l.length ? `<div class="kop2 deelkop"><h2>Mijn lookbooks</h2><button class="knop klein" data-act="boek-nieuw">Nieuw</button></div><div class="rooster">${l.map(boekKaart).join('')}</div>` : leeg(['boek', 'hart', 'outfits'], 'Nog geen lookbooks', 'Bundel je outfits per thema, bijvoorbeeld werk, vakantie of feestjes.', '<button class="knop hoofd" data-act="boek-nieuw">Lookbook maken</button>');
+  return l.length ? `<div class="kop2 deelkop"><h2>Mijn lookbooks</h2><button class="knop klein" data-act="boek-nieuw">Nieuw</button></div><div class="rooster">${l.map(boekKaart).join('')}</div>` : leeg('lijst', 'Nog geen lookbooks', 'Bundel je outfits per thema, bijvoorbeeld werk, vakantie of feestjes.', '<button class="knop hoofd" data-act="boek-nieuw">Lookbook maken</button>');
 }
 
 /* ---------- Selfies ---------- */

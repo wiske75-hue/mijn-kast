@@ -5,9 +5,10 @@ import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } f
 import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
 import { profiel, weerOp, stylistOpties, lookVan, voorstelKaart } from './looks.js';
 import { pop, mij } from './minijij.js';
+import { poseKnop, poseer, tril } from './plezier.js';
 import { selfieStrook, selfiesVan } from './profiel.js';
 
-const V = { dag: vandaag(), gel: '', regel: '', shop: 0, la: {}, tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null };
+const V = { dag: vandaag(), gel: '', regel: '', shop: 0, la: {}, tekst: '', vraag: null, zaad: 0, gezien: [], bezig: false, fout: '', nr: 0, pas: null, verras: '' };
 const fmt = (k, o) => new Intl.DateTimeFormat('nl-BE', { timeZone: 'UTC', ...o }).format(dagNr(k) * 864e5);
 
 export async function ververs(nu) {
@@ -34,14 +35,14 @@ function held(best) {
   if (V.telDag === V.dag && l.length > V.tel) { V.nr = l.length - 1; V.pas = null; } V.telDag = V.dag; V.tel = l.length; V.nr = Math.min(V.nr, Math.max(0, l.length - 1));
   const zelfde = V.pas ? l.findIndex(o => [...o.itemIds].sort().join() === [...V.pas].sort().join()) : -1; if (zelfde >= 0) { V.nr = zelfde; V.pas = null; }
   const o = V.pas ? null : l[V.nr], ids = (o ? o.itemIds : V.pas || (best ? best.itemIds : [])).filter(id => S.items[id]), [onder, boven] = weerTekst(w), a = o && `data-id="${h(o.id)}" data-dag="${V.dag}"`, x = h(ids.join()), vast = ids.length > 1 && !!lookVan(ids);
-  const titel = V.pas ? 'Mini-Jij past' : o ? straks ? 'Ligt klaar' : voorbij ? 'Wat ik droeg' : 'Mijn outfit' : ids.length ? straks ? 'Idee voor deze dag' : 'Idee voor vandaag' : '';
-  return `<section class="held weer"><div class="podium">${lucht(w, s)}<div class="stand">${boven}</div>${pop(ids, s)}<button class="rond pen" data-act="mini-jij" aria-label="Mini-Jij aanpassen">${ic('pen')}</button>${w ? `<p class="wolkpraat">${h(kortAdvies(s))}</p>` : ''}</div>${onder}
+  const titel = V.pas ? V.verras ? 'Verrassing!' : 'Mini-Jij past' : o ? straks ? 'Ligt klaar' : voorbij ? 'Wat ik droeg' : 'Mijn outfit' : ids.length ? straks ? 'Idee voor deze dag' : 'Idee voor vandaag' : '';
+  return `<section class="held weer"><div class="podium">${lucht(w, s)}<div class="stand">${boven}</div>${pop(ids, s)}${poseKnop}<button class="rond pen" data-act="mini-jij" aria-label="Mini-Jij aanpassen">${ic('pen')}</button>${w ? `<p class="wolkpraat">${h(kortAdvies(s))}</p>` : ''}</div>
     ${l.length > 1 ? `<div class="chips">${l.map((_, n) => `<button class="chip" data-act="outfit-nr" data-v="${n}" aria-pressed="${!V.pas && n === V.nr}">Outfit ${n + 1}</button>`).join('')}</div>` : ''}
-    ${ids.length ? `<div class="kop2"><h2>${titel}</h2>${ids.length > 1 ? `<button class="rond hartknop" data-act="hart" data-ids="${x}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button>` : ''}</div><div class="stickers">${ids.map(id => `<button data-act="open" data-id="${h(id)}" aria-label="${h(S.items[id].naam)}">${beeld(S.items[id])}</button>`).join('')}</div>
-    <div class="rij">${o ? `${straks ? '' : `<button class="knop ${o.gedragen ? 'aan' : 'hoofd'} groot" data-act="o-gedragen" ${a} aria-pressed="${o.gedragen}">${o.gedragen ? ic('vink') + 'Gedragen' : voorbij ? 'Gedragen' : 'Gedragen vandaag'}</button>`}${o.gedragen ? `<button class="knop" data-act="o-was" ${a}>In de was</button>` : ''}<button class="knop smal rood" data-act="o-weg" ${a}>Weg</button>` : `<button class="knop hoofd groot" data-act="draag-outfit" data-ids="${x}" data-dag="${V.dag}">${straks ? 'Plan in' : voorbij ? 'Dit droeg ik' : 'Gedragen vandaag'}</button>${V.pas ? '<button class="knop smal" data-act="pas-weg">Terug</button>' : ''}`}</div>` : voorbij ? '<p class="mut">Vergeten te noteren? Kies een bewaarde look bij Studio of tik een kledingstuk aan in je kast.</p>' : ''}${o || selfiesVan(V.dag).length ? selfieStrook(V.dag) : ''}</section>`;
+    ${ids.length ? `<div class="kop2"><h2>${titel}</h2>${ids.length > 1 ? `<button class="rond hartknop" data-act="hart" data-ids="${x}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button>` : ''}</div>${V.pas && V.verras ? `<p class="klein">${h(V.verras)}</p>` : ''}
+    <div class="rij${o ? '' : ' kiesrij'}">${o ? `${straks ? '' : `<button class="knop ${o.gedragen ? 'aan' : 'hoofd'} groot" data-act="o-gedragen" ${a} aria-pressed="${o.gedragen}">${o.gedragen ? ic('vink') + 'Gedragen' : voorbij ? 'Gedragen' : 'Gedragen vandaag'}</button>`}${o.gedragen ? `<button class="knop" data-act="o-was" ${a}>In de was</button>` : ''}<button class="knop smal rood" data-act="o-weg" ${a}>Weg</button>` : `<button class="knop hoofd groot" data-act="draag-outfit" data-ids="${x}" data-dag="${V.dag}">${voorbij ? 'Dit droeg ik' : 'Dit wordt het'}</button>${voorbij ? '' : `<button class="knop" data-act="iets-anders">Iets anders</button><button class="knop" data-act="verras">${ic('dobbel')}Verras me</button>`}${V.pas && !V.verras ? '<button class="knop terugknop" data-act="pas-weg">Terug naar mijn voorstel</button>' : ''}`}</div><div class="stickers">${ids.map(id => `<button data-act="open" data-id="${h(id)}" aria-label="${h(S.items[id].naam)}">${beeld(S.items[id])}</button>`).join('')}</div>` : voorbij ? '<p class="mut">Vergeten te noteren? Kies een bewaarde look bij Studio of tik een kledingstuk aan in je kast.</p>' : ''}${onder}${o || selfiesVan(V.dag).length ? selfieStrook(V.dag) : ''}</section>`;
 }
 const strook = () => `<div class="chips veeg dagen">${Array.from({ length: 8 }, (_, n) => dagPlus(vandaag(), n - 1)).map(k => { const w = weerOp(k), n = ((S.dagen[k] || {}).outfits || []).length;
-  return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${w ? ic(soortWeer(w.code)[0]) + `<small>${w.max}°</small>` : '<small>&nbsp;</small>'}${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
+  return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${n ? `<span class="dagpop">${pop(S.dagen[k].outfits.at(-1).itemIds.filter(id => S.items[id]), {})}</span>` : w ? ic(soortWeer(w.code)[0]) + `<small>${w.max}°</small>` : '<small>&nbsp;</small>'}</button>`; }).join('')}</div>`;
 /* lades onder je outfit: enkel open als je ze nodig hebt, en ze blijven zoals je ze liet */
 const la = (k, i, t, u, open) => `<details class="la" data-la="${k}"${V.la[k] ?? open ? ' open' : ''}><summary><span>${ic(i)}</span><span><b>${t}</b><small>${h(u)}</small></span>${ic('rechts')}</summary><div>`;
 /* Shop je eigen kast: elke dag drie andere stukken die liggen te wachten */
@@ -55,9 +56,9 @@ function stylist() {
   if (q) { Object.assign(extra, { stijlen: q.stijlen, kleuren: q.kleuren, soorten: q.soorten, nietSoorten: q.nietSoorten, nietKleuren: q.nietKleuren, comfort: q.comfort, geenHakken: q.geenHakken }); if (q.regel) extra.regel = q.regel; if (q.gelegenheid) extra.gelegenheid = q.gelegenheid; if (q.seizoen) { extra.seizoen = q.seizoen; extra.weer = null; } }
   const o = stylistOpties(V.dag, extra); let r = stelVoor(items(), o, 3);
   if (!r.outfits.length && V.gezien.length) { V.gezien = []; r = stelVoor(items(), { ...o, vermijd: [] }, 3); }
-  V.laatst = r.outfits.map(x => [...x.itemIds].sort().join());
+  V.best = r.outfits[0] && r.outfits[0].itemIds; V.laatst = r.outfits.map(x => [...x.itemIds].sort().join());
   const mis = p.stijlen.length && !p.doelen.includes('minder') && items().length >= 8 ? sleutelstukken(items(), o) : [];
-  return [`${la('stylist', 'dobbel', 'Iets anders?', r.outfits.length ? 'Meer ideeën, of vertel me wat je zoekt' : 'Vertel me wat je zoekt', !r.outfits.length)}
+  return [`${la('stylist', 'dobbel', 'Vraag je stylist', r.outfits.length ? 'Drie ideeën, of vertel me wat je zoekt' : 'Vertel me wat je zoekt', !r.outfits.length)}
     ${p.stijlen.length ? '' : '<div class="balk"><span>Vertel me welke stijl je zoekt, dan worden mijn voorstellen veel persoonlijker.</span><button class="knop" data-act="stijl">Kies</button></div>'}
     <form id="vraagform" class="zoek"><label><input id="svraag" maxlength="140" autocomplete="off" enterkeyhint="search" aria-label="Wat zoek je?" placeholder="Bv. etentje, stoer, geen hakken" value="${h(V.tekst)}"></label><button class="rond" aria-label="Vraag de stylist">${ic('zoek')}</button></form>
     ${q ? `<p class="mut klein begrepen">${q.begrepen.length ? 'Ik zoek: ' + h(q.begrepen.join(' · ')) : 'Dat begrijp ik nog niet. Probeer een gelegenheid, stijl, kleur of kledingstuk.'} <button data-act="vraag-weg">Wissen</button></p>` : ''}
@@ -77,7 +78,20 @@ export function toonVandaag() {
   beelden(scherm); ververs();
 }
 /* een outfit laten passen op het podium */
-export function pasAan(ids, dag) { V.pas = ids; if (dag) { V.dag = dag; V.vast = dag !== vandaag(); V.telDag = ''; } }
+export function pasAan(ids, dag) { V.pas = ids; V.verras = ''; if (dag) { V.dag = dag; V.vast = dag !== vandaag(); V.telDag = ''; } }
+const wissel = () => { const y = scrollY; app.toon(); scrollTo(0, y); const p = $('.held .pop', scherm); if (p) p.classList.add('wissel'); };
+/* de volgende beste; wat je net zag, komt niet meteen terug */
+function ietsAnders() { if (!V.pas && V.best) V.gezien.push([...V.best].sort().join()); V.pas = null; V.verras = ''; tril('tik'); wissel(); }
+/* een outfit rond een stuk dat ligt te wachten */
+function verras() {
+  const n = dagNr(V.dag), sinds = i => laatst(i) && laatst(i) >= (i.volgtSinds || '') ? n - dagNr(laatst(i)) : null, zaad = Math.floor(Math.random() * 1e6), seizoen = seizoenVan(new Date(V.dag + 'T12:00:00')), toen = [...(V.pas || V.best || [])].sort().join();
+  const l = vergeten(items(), { seizoen, zaad, dagen: sinds, vanaf: 14 }).map(x => x.i).sort(() => Math.random() - .5), rest = items().filter(i => !i.gearchiveerd && !i.verborgen && i.was !== 'wasmand' && ['bovenstuk', 'onderstuk', 'kleedje', 'schoenen'].includes(i.categorie) && (!(i.seizoenen || []).length || i.seizoenen.includes(seizoen))).sort(() => Math.random() - .5).slice(0, 5);
+  for (const i of [...l, ...rest]) {
+    const r = stelVoor(items(), stylistOpties(V.dag, { metId: i.id, zaad }), 3).outfits.filter(o => [...o.itemIds].sort().join() !== toen); if (!r.length) continue;
+    const d = sinds(i); V.pas = r[Math.floor(Math.random() * r.length)].itemIds; V.verras = d > 13 ? `Met je ${i.naam}, die al ${Math.round(d / 7)} weken ligt te wachten.` : `Rond je ${i.naam}.`; tril('vast'); return wissel();
+  }
+  toast('Ik vind geen andere outfit met schone stukken.');
+}
 export function vraagStylist(t) { V.tekst = t.trim(); V.vraag = V.tekst ? leesVraag(V.tekst) : null; V.gezien = []; app.toon(); }
 
 /* ---------- Plaats ---------- */
@@ -106,7 +120,8 @@ export function toonStijl() {
   blad.scrollTop = y;
 }
 export const acties = {
-  'outfit-nr': d => { V.nr = +d.v; V.pas = null; app.toon(); }, 'pas-weg': () => { V.pas = null; app.toon(); },
+  'iets-anders': ietsAnders, verras, poseer: (d, b) => poseer(b),
+  'outfit-nr': d => { V.nr = +d.v; V.pas = null; app.toon(); }, 'pas-weg': () => { V.pas = null; V.verras = ''; app.toon(); },
   dag: d => { V.dag = d.v; V.nr = 0; V.pas = null; V.vast = d.v !== vandaag(); V.gezien = []; app.toon(); }, plaats: toonPlaats, 'weer-nu': () => ververs(true), stijl: toonStijl,
   gel: d => { V.gel = V.gel === d.v ? '' : d.v; if (V.vraag) V.vraag.gelegenheid = undefined; V.gezien = []; app.toon(); },
   regel: d => { V.regel = (V.vraag && V.vraag.regel || V.regel) === d.v ? '' : d.v; if (V.vraag) V.vraag.regel = undefined; V.gezien = []; app.toon(); }, shop: () => { V.shop++; const y = scrollY; app.toon(); scrollTo(0, y); },
