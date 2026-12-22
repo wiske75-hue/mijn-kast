@@ -405,3 +405,11 @@ select option{background:var(--kaart);color:var(--ink)}
 .begin{display:flex;align-items:center;gap:16px;padding:20px;border-radius:24px;border:2px dashed var(--lijn);color:var(--mut)}.begin svg{flex:none;color:var(--acc)}
 .podium.klein .pop{translate:-10px 0}
 @media(forced-colors:active){.schuif{border:1px solid}}
+/* ---------- De foto is de kaart ----------
+   knoppen maken plaats voor je kleren, zoeken blijft bij de hand */
+.zoek{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:4}.zoek label,.zoek .rond{box-shadow:var(--hoog)}html:has(.zoek){scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+.telrij{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-16px 0 -4px}.telrij p{font-size:.875rem}.telrij button{width:48px;height:48px;margin-right:-12px;display:grid;place-items:center;border-radius:50%;color:var(--mut)}
+.stukvak .hart[aria-pressed=false]{background:none;box-shadow:none;color:#5B3440;--duo:#fff}.stukvak .hart[aria-pressed=false] svg{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)}
+.stukvak .hart{right:0;top:0;width:48px;height:48px;background-clip:content-box;padding:6px}.stukvak .hart[aria-pressed=true]{box-shadow:none}
+.rooster.dicht{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.dicht .beeld{border-radius:16px}.dicht .stuk{contain-intrinsic-size:110px 147px}.dicht .stuk b,.dicht .stuk small{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}.dicht .label{display:none}.dicht .hart[aria-pressed=false]{display:none}
+.lijkt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}

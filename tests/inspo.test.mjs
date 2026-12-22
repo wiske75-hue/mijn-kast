@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lijktOp, match, omschrijf, leesLook } from '../inspo.js';
+import { lijktOp, lijktOpStuk, match, omschrijf, leesLook } from '../inspo.js';
 import { SOORTEN, tonSurTon, sandwich, vergeten, stelVoor, leesVraag, KLEUR } from '../stylist.js';
 import { zonderAchtergrond, kleurNaam } from '../foto.js';
 let n = 0;
@@ -65,4 +65,11 @@ test('blote benen: een kleedje, of een rok bij een andere kleur', () => {
 test('een broek op de foto is geen short', () => {
   const s = it('short', 'denim'), j = it('jeans', 'marine'); assert.equal(match([{ groep: 'broek', kleur: KLEUR.denim.hex }], [s, j]).itemIds[0], j.id);
   assert.equal(match([{ soort: 'short', kleur: KLEUR.denim.hex }], [s, j]).itemIds[0], s.id);
+});
+test('lijkt hierop: zelfde soort en kleur, nooit zichzelf, verborgen of gearchiveerd', () => {
+  const st = (id, soort, tint, x) => ({ id, soort, categorie: SOORTEN[soort].cat, tint, pasvorm: 'recht', naam: soort, ...x });
+  const a = st('a', 'jeans', '#3b5a80'), kast = [a, st('b', 'jeans', '#405f86'), st('c', 'jeans', '#d9362b'), st('d', 'sneakers', '#3b5a80'), st('e', 'jeans', '#3b5a80', { verborgen: true }), st('f', 'jeans', '#3b5a80', { gearchiveerd: true })];
+  assert.deepEqual(lijktOpStuk(a, kast), ['b']);
+  assert.deepEqual(lijktOpStuk({ id: 'x', soort: '', categorie: '' }, kast), []);
+  assert.deepEqual(lijktOpStuk({ ...a, tint: undefined }, kast), []);
 });

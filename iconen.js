@@ -29,6 +29,8 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   sluit: '<path d="m6 6 12 12M18 6 6 18"/>',
   zoek: '<circle class="v" cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  vakken2: '<rect class="v" x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect class="v" x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  vakken3: '<rect class="v" x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect class="v" x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect class="v" x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect class="v" x="3" y="17" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/><rect class="v" x="17" y="17" width="4" height="4" rx="1"/>',
   filter: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle class="v" cx="16" cy="7" r="2"/><circle class="v" cx="8" cy="17" r="2"/>',
   tandwiel: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   camera: '<path class="v" d="M4 9a2.5 2.5 0 0 1 2.5-2.5H8L9.5 4.5h5L16 6.5h1.5A2.5 2.5 0 0 1 20 9v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17z"/><circle cx="12" cy="13" r="3.4"/>',

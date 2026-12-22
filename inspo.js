@@ -27,6 +27,8 @@ export function lijktOp(zoek, item) {
   return { score: (.5 * kleur + .34 * soort + .16 * pas) * (kleur < .35 || soort < .5 ? .72 : 1), kleur, soort, pas };
 }
 export const kandidaten = (zoek, kast, max = 8) => kast.filter(i => !i.gearchiveerd && !i.verborgen).map(i => ({ id: i.id, ...lijktOp(zoek, i) })).filter(k => k.score > .2).sort((a, b) => b.score - a.score || (a.id < b.id ? 1 : -1)).slice(0, max);
+/* wat lijkt er in je eigen kast op dit stuk? handig om dubbels te zien, of iets om eens af te wisselen */
+export const lijktOpStuk = (item, kast, max = 8) => item.tint && item.categorie ? kandidaten({ soort: SOORTEN[item.soort] ? item.soort : '', groep: itemGroep(item), kleur: item.tint, pasvorm: item.pasvorm }, kast.filter(i => i.id !== item.id), max).filter(k => k.score >= GOED).map(k => k.id) : [];
 
 const GEWICHT = { schoenen: .8, tas: .5, accessoire: .4 };
 /* → { rijen: [{zoek, keuzes, id, score, mist}], itemIds, procent, mist } */

@@ -57,6 +57,16 @@ Naar de bekende principes van Adam Wathan en Steve Schoger. Het boek is betaald:
 - **Instellingen** zijn rijen met de huidige keuze eronder, aan/uit is een schakelaar.
 - **Een leeg scherm** zegt wat je moet doen om het te vullen.
 
+## De foto is de kaart (awesome-design-md)
+
+Bron: https://github.com/VoltAgent/awesome-design-md (MIT), gelezen: Pinterest, Airbnb, Nike en Saint Laurent. Wat ze delen en wat hier geldt:
+- **De foto is de kaart.** Geen kader, schaduw of rand rond een kledingstuk in het rooster. Een leeg hartje heeft geen schijfje, een aangetikt hartje wel.
+- **Zoeken blijft staan** tijdens het scrollen (`.zoek` is sticky), met `scroll-padding` zodat niets eronder verdwijnt.
+- **Kiezen hoe dicht:** gewone kaarten of enkel kleine foto's (`dichtheid`, bewaard in `settings.app.klein`). Klein houdt de naam voor schermlezers.
+- **Meer zoals dit:** "Lijkt hierop" bij een stuk, met hetzelfde rekenwerk als Inspo-Match (`lijktOpStuk`).
+
+Niet overgenomen: merkkleuren, lettertypes, hoofdletters en rechte hoeken. Dat zijn hun huisstijlen, wij hebben Kersenlak.
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.
