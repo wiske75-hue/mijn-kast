@@ -76,10 +76,12 @@ function leesAdres() {
   const [t, s = ''] = location.hash.slice(1).split('/'); tab = TABS[t] ? t : 'vandaag';
   if (tab === 'kast') st.deel = DELEN.includes(s) ? s : 'kleren'; if (tab === 'outfits') (s === 'inspo' ? naarInspo : naarSlot)(); if (tab === 'inpakken') naarPak(s);
 }
+/* onthouden waar je op elk scherm was, zodat je er na een uitstapje weer staat. Tik op de tab waar je al bent om naar boven te gaan. */
+const plekOp = {}; history.scrollRestoration = 'manual'; addEventListener('scroll', () => { if (!blad.open) plekOp[location.hash] = scrollY; }, { passive: true });
 addEventListener('popstate', () => {
   /* eerst het open venster sluiten, dan pas terug */
   if (blad.open) { history.pushState(null, '', plek()); if (!$('#vraag').open) dicht(); return; }
-  stil = true; leesAdres(); toon(); stil = false; scrollTo(0, 0);
+  const y = plekOp[location.hash] || 0; stil = true; leesAdres(); toon(); stil = false; scrollTo(0, y);
 });
 function toon() {
   telDagen(); app.adres(); document.documentElement.classList.toggle('rustig', !!(S.settings.app || {}).rustig);
@@ -224,7 +226,7 @@ function qRij(n) {
 function qKop() {
   if (!Q) return; const k = Q.l.filter(x => x.klaar).length, n = Q.l.filter(x => x.klaar && x.i.categorie && (x.los || x.gewoon)).length, b = $('[data-act=q-bewaar]');
   $('#qkop').innerHTML = `<p class="mut">${k < Q.l.length ? `Foto ${k + 1} van ${Q.l.length} wordt verwerkt. Duid intussen al aan wat het is.` : 'Alles is verwerkt. Duid bij elke foto aan wat het is.'}</p><div class="voort"><i style="width:${Q.l.length ? k / Q.l.length * 100 : 100}%"></i></div>`;
-  b.textContent = n ? `${n} ${n === 1 ? 'stuk' : 'stuks'} bewaren` : 'Duid eerst de soort aan'; b.disabled = !n || Q.bezig;
+  b.textContent = n ? `${n} ${n === 1 ? 'stuk' : 'stuks'} bewaren` : 'Bewaren'; b.disabled = !!Q.bezig;
 }
 const qUrl = x => { if (x.url) URL.revokeObjectURL(x.url); const f = x.geknipt ? x.los : x.gewoon; x.url = f ? URL.createObjectURL(f.klein) : ''; };
 async function verwerk(q) {
@@ -242,7 +244,10 @@ async function verwerk(q) {
   }
 }
 async function qBewaar() {
-  const q = Q, klaar = q.l.filter(x => x.klaar && x.i.categorie && (x.los || x.gewoon)); if (!klaar.length || q.bezig) return; q.bezig = true; qKop();
+  const q = Q, klaar = q.l.filter(x => x.klaar && x.i.categorie && (x.los || x.gewoon)); if (q.bezig) return;
+  /* de knop blijft bruikbaar en zegt zelf wat er nog ontbreekt */
+  if (!klaar.length) { const x = q.l.find(x => !x.i.categorie), s = x && $(`.bulk[data-n="${x.n}"] select`); if (s) { s.focus({ preventScroll: true }); s.scrollIntoView({ block: 'center' }); } return toast(x ? 'Duid eerst aan wat het is.' : 'De foto wordt nog verwerkt. Even geduld.'); }
+  q.bezig = true; qKop();
   let n = 0;
   try {
     for (const x of klaar) {
@@ -309,7 +314,7 @@ const A = {
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },
   'i-toon': d => { st.deel = 'kleren'; st.cat = ''; st.zoek = ''; st.f = { ...leegFilter(), kleuren: kleurenVan(d.v) }; toon(); scrollTo(0, 0); },
-  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); toon(); scrollTo(0, 0); },
+  tab: d => { const nieuw = tab !== d.v; tab = d.v; if (nieuw) tril('tik'); toon(); scrollTo(0, nieuw ? plekOp[location.hash] || 0 : 0); },
   cat: d => { st.cat = d.v; scherm.querySelectorAll('[data-act=cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.cat)); rooster(); },
   open: (d, b) => openVanuit($('.beeld', b), `.stuk[data-id="${CSS.escape(d.id)}"] .beeld, .stickers [data-id="${CSS.escape(d.id)}"] .beeld`, () => toonStuk(d.id)), dicht: () => dicht(), filters: toonFilters, instellingen, backup,
   terug: () => kiesBestand({ accept: '.zip,application/zip' }, l => terugzetten(l[0])),
@@ -336,10 +341,15 @@ async function doorzichtig(blob) { const b = await createImageBitmap(blob), c = 
 $('.naarinhoud').onclick = e => { e.preventDefault(); scherm.focus(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) veilig(f)(b.dataset, b); });
 document.addEventListener('submit', e => { e.preventDefault(); const id = e.target.id; if (id === 'form') veilig(bewaarForm)(); else if (id === 'vraagform') { $('#svraag').blur(); vraagStylist($('#svraag').value); } else if (id === 'reisform') veilig(bewaarReis)(); else if (id === 'pakform') veilig(pakSubmit)(); else if (id === 'plaatsform') veilig(zoekPlaatsen)($('#plaatsnaam').value); });
+/* een fout verdwijnt zodra je ze verbetert, niet pas bij het bewaren */
+function veldGoed(t) {
+  if (!F.fout || F.foutBij !== t.name || (t.name === 'prijs' ? Number.isNaN(leesPrijs(t.value)) : !/^\d{0,4}$/.test(t.value.trim()))) return;
+  F.fout = F.foutBij = ''; t.removeAttribute('aria-invalid'); t.removeAttribute('aria-describedby'); const f = $(`#fout-${t.name}`); if (f) f.remove();
+}
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'zoek') { st.zoek = t.value; rooster(); }
-  else if (F && t.form && t.form.id === 'form') { F.vuil = true; if (t.name === 'zoom') { F.stand.zoom = +t.value; F.verf(); } else if (t.name === 'prijs') F.prijs = t.value; else if (t.name) F.i[t.name] = t.value; }
+  else if (F && t.form && t.form.id === 'form') { F.vuil = true; if (t.name === 'zoom') { F.stand.zoom = +t.value; F.verf(); } else if (t.name === 'prijs') F.prijs = t.value; else if (t.name) F.i[t.name] = t.value; veldGoed(t); }
 });
 /* een foto laten vallen op Inspo-Match (computer) */
 const opInspo = e => tab === 'outfits' && inInspo() && !blad.open && e.dataTransfer && [...e.dataTransfer.types].includes('Files');

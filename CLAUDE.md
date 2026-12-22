@@ -34,6 +34,18 @@ Bron: Laws of UX (https://lawsofux.com). Enkel wat een keuze in deze app stuurt:
 - **Samen in een vak hoort samen.** Wat er hetzelfde uitziet, werkt hetzelfde.
 - **Een goed einde:** sluit een reis, challenge of outfit af met een warm woord.
 
+## Gebruiksregels (UI UX Pro Max)
+
+Bron: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (MIT), profiel "Wardrobe & Outfit Planner": neutrale basis, de kleren geven de kleur, één accent, geen overdaad. Hieruit gelden hier:
+- **Fouten** verdwijnen zodra ze verbeterd zijn (`veldGoed()`), en meldingen over een fout blijven staan tot je ze sluit.
+- **Een bewaarknop is nooit vooraf uitgeschakeld.** Tikken zegt wat er ontbreekt en springt erheen.
+- **Vergeef schrijfwijzen:** "€ 49,95", "49.95", "49,95 euro" en "49,-" zijn allemaal goed.
+- **Onthoud de plaats** op elk scherm (`plekOp`). Tikken op de huidige tab gaat naar boven.
+- **Grote letters:** alles blijft leesbaar bij 200 %. Dus geen vaste hoogte rond tekst, en namen krijgen twee regels.
+- **Contrast** minstens 4,5 op 1 in licht en donker, en 8 px tussen losse knoppen.
+
+Niet overgenomen: hun kleuren en lettertypes (Kersenlak is gekozen), landingspagina's en kaarten.
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.

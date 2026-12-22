@@ -20,7 +20,7 @@ export const datum = k => new Intl.DateTimeFormat('nl-BE', { day: 'numeric', mon
 export const euro = c => new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(c / 100);
 /* "49,95", "49.95", "1.250" en "1.250,00" → centen; leeg → null; onzin → NaN */
 export function leesPrijs(t) {
-  let s = String(t).replace(/[€\s]/g, ''); if (!s) return null;
+  let s = String(t).replace(/[€\s]|euro?s?|,-+$/gi, ''); if (!s) return null;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return /^\d+(\.\d{0,2})?$/.test(s) ? Math.round(+s * 100) : NaN;
 }
@@ -60,7 +60,7 @@ export function vraag(titel, tekst, ja, nee = 'Annuleren') {
   const d = $('#vraag'); d.innerHTML = `<div class="bin"><h2>${h(titel)}</h2><p>${h(tekst)}</p><div class="rij"><button class="knop" value="">${h(nee)}</button><button class="knop hoofd" value="ja">${h(ja)}</button></div></div>`;
   return new Promise(r => { d.returnValue = ''; d.querySelectorAll('button').forEach(b => { b.onclick = () => d.close(b.value); }); d.onclose = () => r(d.returnValue === 'ja'); d.showModal(); });
 }
-export const veilig = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); toast(e && e.name === 'QuotaExceededError' ? 'Je opslag is vol. Maak eerst plaats op je toestel.' : (e && e.message) || 'Er ging iets mis.'); } };
+export const veilig = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); toast(e && e.name === 'QuotaExceededError' ? 'Je opslag is vol. Maak eerst plaats op je toestel.' : (e && e.message) || 'Er ging iets mis. Probeer het nog eens.', 'Oké', () => {}, 6e5); } };
 
 /* ---------- Gegevens ---------- */
 export const items = () => Object.values(S.items);
