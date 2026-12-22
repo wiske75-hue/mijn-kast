@@ -72,4 +72,7 @@ const KLEDIJ = {
 const VAN_CAT = { bovenstuk: 't-shirt', onderstuk: 'jeans', kleedje: 'zomerkleedje', jas: 'kort jasje', schoenen: 'sneakers', tas: 'handtas', accessoire: 'zonnebril' };
 const vorm = k => { const [v, l] = KLEDIJ[k]; return `<path class="v" d="${v}"/>${l ? `<path class="d" d="${l}"/>` : ''}`; };
 export const isKledij = k => !!(KLEDIJ[k] || VAN_CAT[k]);
-export const ic = (n, kleur) => `<svg class="i${kleur ? ' kl' : ''}" viewBox="0 0 24 24" aria-hidden="true"${kleur ? ` style="--duo:${kleur}"` : ''}>${KLEDIJ[n] ? vorm(n) : VAN_CAT[n] ? vorm(VAN_CAT[n]) : P[n]}</svg>`;
+/* optisch centreren: wat meetkundig in het midden staat, kan toch scheef lijken. Verschuiving per icoon, gemeten op zwaartepunt en buitenkader. */
+const SCHUIF = { stapel: [-0.2, -0.6], staaf: [-0.2, -1.2], oogdicht: [0, -1.2], doos: [0, 0.3], kast: [0, 0.4], inpakken: [0, -0.3], slot: [0, -0.4], slotopen: [0, -0.5], hart: [0, -0.3], dobbel: [-0.5, 0], links: [1, 0], rechts: [-0.8, 0], wolk: [-0.2, -0.3], regen: [0, 0.8], onweer: [0, 1.1], duim: [0.2, -0.3], mij: [0, 0.7], terug: [0.5, 0], vink: [0, -0.4], 't-shirt': [0, 0.3], polo: [0, 0.3], sporttop: [0, 0.8], midirok: [0, -0.3], zomerkleedje: [0, -0.3], feestkleedje: [0, -0.9], sneakers: [0.4, -0.6], pumps: [0.8, -1.2], espadrilles: [0.4, -1.2], handtas: [0, -1.1], shopper: [0, -0.5], sjaal: [-0.4, 0.8], zonnebril: [0, -0.8] };
+const midden = (n, t) => SCHUIF[n] ? `<g transform="translate(${SCHUIF[n]})">${t}</g>` : t;
+export const ic = (n, kleur) => `<svg class="i${kleur ? ' kl' : ''}" viewBox="0 0 24 24" aria-hidden="true"${kleur ? ` style="--duo:${kleur}"` : ''}>${midden(KLEDIJ[n] ? n : VAN_CAT[n] || n, KLEDIJ[n] ? vorm(n) : VAN_CAT[n] ? vorm(VAN_CAT[n]) : P[n])}</svg>`;
