@@ -3,14 +3,15 @@ import { KLEUREN, KLEUR, CATS, SOORTEN, STIJLEN, SEIZOENEN, GELEGENHEDEN, PATRON
 import { openFoto, teken, maakFoto, hoofdkleurVan } from './foto.js';
 import { knipUit, stopKnip } from './knip.js';
 import { maakBackup, leesBackup } from './backup.js';
-import { toonVandaag, vraagStylist, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
+import { meetTinten, acties as aMij } from './minijij.js';
+import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
 import { toonStudio, naarStudio, acties as aStudio } from './studio.js';
 import { inzichten, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, acties as aLooks } from './looks.js';
 import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, isBewaard } from './hulp.js';
 
 /* ---------- Schermen ---------- */
-const TABS = { vandaag: 'Vandaag', kast: 'Kast', outfits: 'Outfits', inpakken: 'Inpakken' };
+const TABS = { vandaag: 'Vandaag', kast: 'Kast', outfits: 'Studio', inpakken: 'Inpakken' };
 let tab = 'vandaag';
 app.tab = () => tab;
 const leegFilter = () => ({ seizoenen: [], kleuren: [], stijlen: [], gelegenheden: [], was: '', lang: false });
@@ -55,6 +56,7 @@ const STRAKS = {
 function toon() {
   telDagen();
   $('.pil').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-act="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
+  veilig(meetTinten)();
   if (tab === 'kast') return toonKast();
   if (tab === 'vandaag') return toonVandaag();
   if (tab === 'outfits') return toonStudio();
@@ -235,7 +237,7 @@ function toonFilters() {
 async function instellingen() {
   let ruimte = ''; try { const e = await navigator.storage.estimate(), vast = await navigator.storage.persisted(); ruimte = `Deze app en andere apps op hetzelfde adres gebruiken samen ${(e.usage / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} MB. ${vast ? 'Android ruimt je kast niet vanzelf op.' : 'Zet de app op je startscherm, zodat Android je kast niet vanzelf opruimt.'}`; } catch { /* niet beschikbaar */ }
   const b = (S.settings.app || {}).backup;
-  open('Instellingen', `<div class="rij"><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo.</p></section>`);
+  open('Instellingen', `<div class="rij"><button class="knop" data-act="mini-jij">Mijn Mini-Jij</button><button class="knop" data-act="stijl">Mijn stijl</button><button class="knop" data-act="plaats">Plaats voor het weer</button></div><section class="veld"><h3>Back-up</h3><p class="mut">Eén bestand met al je kledingstukken en foto’s. ${b ? `Laatste back-up: ${datum(vandaag(new Date(b)))}.` : 'Je maakte nog geen back-up.'}</p><button class="knop hoofd" data-act="backup">Back-up maken</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Bewaar het bestand ook buiten je telefoon, bijvoorbeeld in Google Drive.</p></section><section class="veld"><h3>Opslag</h3><p class="mut">${ruimte}</p></section><section class="veld"><h3>Privacy</h3><p class="mut">Je foto’s en gegevens blijven op dit toestel. Ook het uitknippen en de stylist werken hier. Enkel voor het weer gaat je afgeronde plaats naar Open-Meteo.</p></section>`);
 }
 let bkBezig = false;
 async function backup() {
@@ -262,7 +264,8 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 const A = {
-  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht,
+  ...aLooks, ...aVandaag, ...aStudio, ...aInzicht, ...aMij,
+  pas: async d => { pasAan(d.ids.split(','), d.dag); if (blad.open) await dicht(true); A.tab({ v: 'vandaag' }); },
   'hart-studio': d => wisselLook(d.ids.split(',')),
   'naar-studio': async d => { naarStudio(d.ids.split(',')); await dicht(true); A.tab({ v: 'outfits' }); },
   deel: d => { st.deel = d.v; toon(); },

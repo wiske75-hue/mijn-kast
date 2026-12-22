@@ -71,3 +71,44 @@ export function hoofdkleurVan(bron, geknipt = false) {
   const r = Object.entries(voor > tot * .12 ? stem : alle).sort((a, b) => b[1] - a[1])[0];
   return r ? r[0] : null;
 }
+
+/* ---------- De echte tinten, voor Mini-Jij ---------- */
+const hex = p => '#' + p.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const vanHex = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16));
+export const kleurAfstand = (a, b) => afst(lab(vanHex(a)), lab(vanHex(b)));
+/* pixels [r,g,b] → hoogstens 4 kleurgroepen als [hex, aandeel], de grootste eerst */
+export function groepeer(px) {
+  if (!px.length) return [];
+  const l = px.map(lab), start = [l[0]];
+  while (start.length < 5) { let ver = 12, w = null; for (const p of l) { const d = Math.min(...start.map(c => afst(p, c))); if (d > ver) { ver = d; w = p; } } if (!w) break; start.push(w); }
+  let c = start, van = [];
+  for (let k = 0; k < 7; k++) {
+    van = l.map(p => { let b = 0, d = 1e9; c.forEach((x, i) => { const q = afst(p, x); if (q < d) { d = q; b = i; } }); return b; });
+    c = c.map((x, i) => { const s = [0, 0, 0]; let n = 0; van.forEach((v, j) => { if (v === i) { s[0] += l[j][0]; s[1] += l[j][1]; s[2] += l[j][2]; n++; } }); return n ? s.map(v => v / n) : x; });
+  }
+  const g = c.map((x, i) => ({ x, l: px.filter((_, j) => van[j] === i) })).filter(a => a.l.length).sort((a, b) => b.l.length - a.l.length);
+  /* schaduw en licht op dezelfde stof horen samen */
+  const uit = []; for (const a of g) { const m = uit.find(b => Math.hypot(a.x[1] - b.x[1], a.x[2] - b.x[2]) < 9 && Math.abs(a.x[0] - b.x[0]) < 24); if (m) m.l = m.l.concat(a.l); else uit.push(a); }
+  /* plooien maken stof donkerder dan ze is: neem het belichte deel */
+  const stof = l => { const s = l.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]).slice(Math.floor(l.length * .5), Math.ceil(l.length * .96)); return hex([0, 1, 2].map(i => s.reduce((t, p) => t + p[i], 0) / s.length)); };
+  return uit.sort((a, b) => b.l.length - a.l.length).filter(a => a.l.length > px.length * .05).slice(0, 4).map(a => { const n = a.l.length; return [stof(a.l), +(n / px.length).toFixed(2)]; });
+}
+export function tintenVan(bron, geknipt = false) {
+  const c = doek(48, 64); teken(c, bron, {}, geknipt);
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, 48, 64).data, rand = geknipt ? null : lab(randkleur(c)), px = [], alle = [];
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 48; x++) {
+    const i = (y * 48 + x) * 4; if (geknipt ? d[i + 3] < 230 : x < 8 || x > 39 || y < 8 || y > 55) continue;
+    const p = [d[i], d[i + 1], d[i + 2]]; alle.push(p); if (!rand || afst(lab(p), rand) > 14) px.push(p);
+  }
+  return groepeer(px.length > alle.length * .12 ? px : alle);
+}
+/* [hoofdtint, tweede tint]: uit de foto, tenzij die te ver van de aangeduide kleur ligt */
+export function kiesTinten(groepen, namen) {
+  const bij = (k, weg) => {
+    if (k.naam === 'meerkleurig') return (groepen.find(g => g[0] !== weg) || [])[0] || k.hex;
+    const l = groepen.filter(g => g[0] !== weg).map(g => [g[0], kleurAfstand(g[0], k.hex)]), r = l.find(g => g[1] < 24) || l.sort((a, b) => a[1] - b[1])[0];
+    return r && r[1] < 38 ? r[0] : k.hex;
+  };
+  const een = namen[0] ? bij(namen[0]) : (groepen[0] || [])[0], twee = namen[1] ? bij(namen[1], een) : (groepen.find(g => g[0] !== een && kleurAfstand(g[0], een) > 18) || [])[0];
+  return [een, twee];
+}

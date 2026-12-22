@@ -1,8 +1,8 @@
 /* Opslag: alles in IndexedDB op dit toestel.
-   docs  = kledingstukken, dagen, looks, reizen, instellingen: {kind, id, data, m, del}
+   docs  = kledingstukken, dagen, looks, reizen, instellingen, gemeten kleuren per foto (tinten): {kind, id, data, m, del}
    fotos = {id, groot, klein, uitgeknipt}
    m (laatst gewijzigd) en del (verwijderd) zijn er voor het samenvoegen van back-ups en, later, synchronisatie. */
-export const KINDS = ['items', 'dagen', 'looks', 'reizen', 'meningen', 'settings'];
+export const KINDS = ['items', 'dagen', 'looks', 'reizen', 'meningen', 'settings', 'tinten'];
 export const S = Object.fromEntries(KINDS.map(k => [k, {}]));
 let dbP = null;
 const open = () => dbP || (dbP = new Promise((res, rej) => {

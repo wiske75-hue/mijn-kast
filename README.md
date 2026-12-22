@@ -4,17 +4,18 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 
 ## Wat er al is
 
+- **Mini-Jij:** een SVG-poppetje dat dezelfde soort kleding aantrekt als je outfit, in de tinten die de app in je eigen foto's meet, en dat meegaat met het weer (paraplu, kap, sjaal, muts, zonnebril). Kapsel, haarkleur en huidskleur kies je zelf.
 - **Vandaag:** weer via Open-Meteo, een stylist die outfits uit je eigen kast voorstelt en uitlegt waarom, je outfit noteren, stukken in de was doen en outfits klaarzetten voor de komende dagen.
 - **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
 - **Mijn stijl:** stijlen, doelen, kleurtype (lente, zomer, herfst, winter), vijf lievelingskleuren en kleuren die je liever niet draagt.
 - **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.
 - **Kast-Inzichten:** kleurbubbels, stijlbalans, beste investeringen en kandidaten voor Vinted of de Kringwinkel.
-- **Outfits:** de slotmachine met drie rijen en slotjes, en je bewaarde looks.
+- **Studio:** de slotmachine met drie rijen en slotjes, en je bewaarde looks.
 - **Back-up** in één zip, met samenvoegen of vervangen bij het terugzetten.
 
 Foto's staan in IndexedDB: 600 px breed (max. 80 KB) plus een voorbeeld van max. 24 KB.
 
-Nog te bouwen: vrij moodboard en aankoop-check, inpaklijst en Supabase.
+Nog te bouwen: Inspo-Match, extra stylistregels, lookbooks en selfies, inpaklijst, 3-3-3 Challenge en Supabase.
 
 ## Online zetten
 
@@ -34,6 +35,7 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `store.js` | Opslag in IndexedDB |
 | `foto.js` | Verkleinen, bijsnijden en kleurherkenning |
 | `knip.js`, `knip-worker.js`, `vendor/knip/` | Achtergrond verwijderen op het toestel |
+| `poppetje.js`, `minijij.js` | Mini-Jij: de tekening en het aankleden |
 | `stylist.js` | Soorten, kleuren, stijlen en stylistregels |
 | `vandaag.js`, `studio.js`, `looks.js`, `inzicht-scherm.js`, `hulp.js` | De schermen en gedeelde bouwstenen |
 | `weer.js`, `inzicht.js` | Weer en berekeningen voor de inzichten |

@@ -2,7 +2,9 @@
 import { S } from './store.js';
 import { beoordeelLook, maakContext, soortInfo } from './stylist.js';
 import { $, h, ic, scherm, vandaag, items, beeld, beelden, fotoUrl } from './hulp.js';
-import { stylistOpties, lookKaart, lookVan } from './looks.js';
+import { stylistOpties, lookKaart, lookVan, weerOp } from './looks.js';
+import { pop, kleedAan } from './minijij.js';
+import { weerSpul } from './weer.js';
 
 /* banen: top + jas/laagje, broek/rok/kleedje, schoenen + tas. Elke rij heeft één slotje. */
 const RIJ = [['top', 'jas'], ['mid'], ['sch', 'tas']], TITEL = ['Boven', 'Onder of kleedje', 'Schoenen & tas'];
@@ -30,8 +32,8 @@ function oordeel() {
   if (!G.schaal) { const slot = G.slot; G.slot = [false, false, false]; G.schaal = Array.from({ length: 90 }, () => score(gok()).score).sort((a, b) => a - b); G.slot = slot; }
   const r = score(G.k), deel = G.schaal.filter(s => s < r.score).length / G.schaal.length;
   const [t, n] = deel > .8 && r.kleur >= .7 ? ['Topmatch!', 4] : deel > .55 ? ['Mooie match', 3] : deel > .25 ? ['Kan zeker', 2] : ['Schuurt een beetje', 1];
-  el.innerHTML = `<b>${t}</b><span class="punten" aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= n ? ' class="vol"' : ''}></i>`).join('')}</span><span>${h(r.letOp[0] || r.redenen[0] || 'Probeer eens een andere kleur bij de schoenen of tas.')}</span>`;
-  const b = $('#studiohart'), vast = !!lookVan(ids); b.dataset.ids = $('#studiodraag').dataset.ids = ids.join(); b.setAttribute('aria-pressed', vast); $('span', b).textContent = vast ? 'Bewaard' : 'Bewaar look';
+  el.innerHTML = `<b>${t}</b><span class="punten" aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= n ? ' class="vol"' : ''}></i>`).join('')}</span><span>${h(r.letOp.find(x => !/^Neem een paraplu/.test(x)) || r.redenen[0] || 'Probeer eens een andere kleur bij de schoenen of tas.')}</span>`;
+  const b = $('#studiohart'), vast = !!lookVan(ids); b.dataset.ids = $('#studiodraag').dataset.ids = ids.join(); b.setAttribute('aria-pressed', vast); b.setAttribute('aria-label', vast ? 'Look verwijderen' : 'Bewaar look');
 }
 const tegel = (b, id) => `<div class="tegel">${id ? beeld(S.items[id], S.items[id].was === 'wasmand' ? 'In de was' : '') : `<span class="beeld zonder">${ZONDER[b]}</span>`}</div>`;
 const baan = b => `<div class="baanvak${b === 'top' && isKleed(G.k.mid) ? ' uit' : ''}" data-b="${b}">${L[b].length ? `<div class="baan" data-baan="${b}" tabindex="0" role="group" aria-label="${NAAM[b]}, swipe om te kiezen">${L[b].map(id => tegel(b, id)).join('')}</div>${L[b].length > 1 ? `<button class="pijl l" data-act="schuif" data-b="${b}" data-n="-1" aria-label="Vorige: ${NAAM[b]}">${ic('links')}</button><button class="pijl r" data-act="schuif" data-b="${b}" data-n="1" aria-label="Volgende: ${NAAM[b]}">${ic('rechts')}</button>` : ''}` : `<div class="tegel"><span class="beeld zonder">Nog geen ${NAAM[b].toLowerCase()}</span></div>`}${b === 'top' ? '<span class="nietnodig">Je draagt een kleedje</span>' : ''}</div>`;
@@ -41,10 +43,8 @@ export function toonStudio() {
   wachters.forEach(w => w.disconnect()); wachters = [];
   G.ctx = maakContext(stylistOpties(vandaag())); G.schaal = null; lijsten();
   const looks = Object.values(S.looks).sort((a, b) => b.id.localeCompare(a.id)), kan = items().some(i => !i.gearchiveerd && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie));
-  scherm.innerHTML = `<header class="kop"><div><h1>Outfits</h1><p class="mut">Swipe, zet vast en bewaar</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header>
-    ${kan ? `<section class="slot">${RIJ.map((r, n) => `<div class="slotrij${G.slot[n] ? ' vast' : ''}" data-rij="${n}"><div class="banen n${r.length}">${r.map(baan).join('')}</div><button class="slotje" data-act="slot" data-n="${n}" aria-pressed="${G.slot[n]}" aria-label="${TITEL[n]} ${G.slot[n] ? 'losmaken' : 'vastzetten'}">${ic(G.slot[n] ? 'slot' : 'slotopen')}</button></div>`).join('')}
-      <div id="oordeel" aria-live="polite"></div>
-      <div class="rij"><button class="knop hoofd" data-act="draai"${G.slot.every(Boolean) ? ' disabled' : ''}>${ic('dobbel')}Draai</button><button class="knop hartknop" id="studiohart" data-act="hart-studio">${ic('hart')}<span>Bewaar look</span></button></div>
+  scherm.innerHTML = `<header class="kop"><div><h1>Studio</h1><p class="mut">Swipe, zet vast en bewaar</p></div><button class="rond" data-act="stijl" aria-label="Mijn stijl">${ic('filter')}</button></header>
+    ${kan ? `<section class="slot"><div class="podium klein">${pop(nuIds(), weerSpul(weerOp(vandaag())))}<div class="jury"><div id="oordeel" aria-live="polite"></div><div class="rij"><button class="knop hoofd" data-act="draai"${G.slot.every(Boolean) ? ' disabled' : ''}>${ic('dobbel')}Draai</button><button class="rond hartknop" id="studiohart" data-act="hart-studio" aria-label="Bewaar look">${ic('hart')}</button></div></div></div>${RIJ.map((r, n) => `<div class="slotrij${G.slot[n] ? ' vast' : ''}" data-rij="${n}"><div class="banen n${r.length}">${r.map(baan).join('')}</div><button class="slotje" data-act="slot" data-n="${n}" aria-pressed="${G.slot[n]}" aria-label="${TITEL[n]} ${G.slot[n] ? 'losmaken' : 'vastzetten'}">${ic(G.slot[n] ? 'slot' : 'slotopen')}</button></div>`).join('')}
       <button class="knop breed" id="studiodraag" data-act="draag-outfit" data-ids="">Dit draag ik vandaag</button><div class="chips"><button class="chip" data-act="g-filter" data-v="seizoen" aria-pressed="${G.seizoen}">Voor dit seizoen</button><button class="chip" data-act="g-filter" data-v="schoon" aria-pressed="${G.schoon}">Enkel schoon</button></div></section>` : '<section class="leeg"><h2>Eerst wat kleren</h2><p class="mut">Voeg minstens een bovenstuk en een broek, of een kleedje toe. Dan kan je hier beginnen swipen.</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></section>'}
     <section class="blok"><h2>Mijn looks${looks.length ? ` <span class="mut">${looks.length}</span>` : ''}</h2>${looks.length ? `<div class="rooster">${looks.map(lookKaart).join('')}</div>` : '<p class="mut">Je bewaarde combinaties komen hier te staan.</p>'}</section>`;
   beelden($('.blok', scherm));
@@ -52,7 +52,7 @@ export function toonStudio() {
     const b = el.dataset.baan, w = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { w.unobserve(e.target); fotoIn(e.target); } }), { root: el, rootMargin: '0px 300%' });
     wachters.push(w); el.querySelectorAll('[data-foto]').forEach(x => w.observe(x));
     el.scrollLeft = Math.max(0, L[b].indexOf(G.k[b] ?? null)) * el.clientWidth;
-    let t; el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => gekozen(b, el), 90); }, { passive: true });
+    let t; el.addEventListener('scroll', () => { gekozen(b, el); clearTimeout(t); t = setTimeout(() => { if (el.isConnected) oordeel(); }, 90); }, { passive: true });
   });
   if (kan) oordeel();
 }
@@ -61,7 +61,7 @@ function gekozen(b, el) {
   if (!el.isConnected || !el.clientWidth) return; const id = L[b][Math.round(el.scrollLeft / el.clientWidth)] ?? null; if (id === (G.k[b] ?? null)) return;
   G.k[b] = id; if (b === 'mid') $('[data-b=top]', scherm).classList.toggle('uit', !!isKleed(id));
   if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(8);
-  oordeel();
+  kleedAan($('.slot [data-pop]', scherm), nuIds()); $('#studiohart').dataset.ids = $('#studiodraag').dataset.ids = nuIds().join();
 }
 const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function rolNaar(b, id) {

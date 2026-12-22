@@ -41,3 +41,10 @@ export function advies(w) {
   if (w.max - w.min >= 9 && t >= 9 && uit.length < 2) uit.push(`Van ${w.min}° naar ${w.max}°: zorg dat je iets kan uitdoen.`);
   return uit.join(' ');
 }
+/* Wat Mini-Jij erbij neemt */
+export function weerSpul(w) {
+  if (!w) return {};
+  const nat = w.regen > 40 && !w.sneeuw, storm = w.vlagen >= 50, zon = !nat && !w.sneeuw && w.code <= 1;
+  return { plu: nat && !storm, kap: nat && storm, muts: !!w.sneeuw, sjaal: w.voelt < 8, bril: zon };
+}
+export const kortAdvies = s => s.plu ? 'Neem je paraplu mee!' : s.kap ? 'Kap op, te veel wind voor een paraplu!' : s.muts ? 'Sneeuw! Warm inpakken.' : s.sjaal && s.bril ? 'Koud maar zonnig!' : s.sjaal ? 'Brr, sjaal om!' : s.bril ? 'Zonnebril op!' : 'Fijn outfitweer!';

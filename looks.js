@@ -2,6 +2,7 @@
 import { S, put, del, putAlle } from './store.js';
 import { stelVoor, seizoenVan, paarGewichten, LEEG_PROFIEL, soortInfo } from './stylist.js';
 import { $, h, hoofd, ic, nieuwId, vandaag, dagNr, laatst, items, beeld, toast, veilig, open, dicht, blad, app, datum } from './hulp.js';
+import { pop } from './minijij.js';
 
 export const profiel = () => ({ ...LEEG_PROFIEL, ...(S.settings.profiel || {}) });
 export const weerOp = dag => { const w = (S.settings.weer || {}).data; return w && w.dagen && w.dagen[dag] || null; };
@@ -47,7 +48,7 @@ export async function wisselLook(ids) {
 export const lookKaart = l => `<button class="stuk look" data-act="look" data-id="${h(l.id)}"><span class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</span><b>${h(l.naam)}</b><small>${l.stukken.length} stuks</small></button>`;
 export function toonLook(id) {
   const l = S.looks[id]; if (!l) return; const ids = l.stukken.map(s => s.itemId).filter(x => S.items[x]);
-  open(l.naam, `<div class="vlak v-${h(l.achtergrond)} groot">${collage(l.stukken)}</div><label class="veld"><span>Naam</span><input id="looknaam" maxlength="60" value="${h(l.naam)}"></label>
+  open(l.naam, `<div class="duo"><div class="vlak v-${h(l.achtergrond)}">${collage(l.stukken)}</div>${pop(ids, {})}</div><label class="veld"><span>Naam</span><input id="looknaam" maxlength="60" value="${h(l.naam)}"></label>
     <div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-ids="${h(ids.join())}" data-look="${h(id)}">Dit draag ik vandaag</button><button class="knop" data-act="naar-studio" data-ids="${h(ids.join())}">In de studio</button></div>
     <label class="veld"><span>Inplannen op</span><input id="lookdag" type="date" min="${vandaag()}"></label>
     <div class="lijst">${ids.map(x => `<button class="regel" data-act="open" data-id="${h(x)}">${beeld(S.items[x])}<span><b>${h(S.items[x].naam)}</b><small>${S.items[x].was === 'wasmand' ? 'In de was' : h(S.items[x].merk || hoofd(S.items[x].soort))}</small></span></button>`).join('')}</div>
@@ -67,7 +68,7 @@ async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { 
 /* ---------- Kaart met een voorstel ---------- */
 export function voorstelKaart(o, dag, n) {
   const ids = h(o.itemIds.join()), v = dag > vandaag(), vast = !!lookVan(o.itemIds);
-  return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button></div>
+  return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Look verwijderen' : 'Als look bewaren'}">${ic('hart')}</button><button class="hart links" data-act="pas" data-ids="${ids}" data-dag="${dag}" aria-label="Laat Mini-Jij dit passen">${ic('mij')}</button></div>
     <h3>${h(o.titel)}</h3>${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
     <div class="rij"><button class="knop hoofd" data-act="draag-outfit" data-ids="${ids}" data-dag="${dag}">${v ? 'Plan in' : 'Dit draag ik'}</button><button class="knop smal" data-act="niks" data-ids="${ids}">Niet mijn smaak</button></div></article>`;
 }
@@ -82,9 +83,9 @@ export const acties = {
   look: d => toonLook(d.id), style: d => styleDit(d.id, +d.zaad || 0),
   hart: async (d, b) => { const aan = await wisselLook(ids(d)); if (b.isConnected) { b.setAttribute('aria-pressed', aan); b.setAttribute('aria-label', aan ? 'Look verwijderen' : 'Als look bewaren'); } },
   'look-weg': async d => { await dicht(true); if (lookVan(ids(d))) await wisselLook(ids(d)); },
-  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v); if (blad.open) await dicht(true); app.toon(); toast(v ? `Ingepland op ${datum(dag)}` : 'Genoteerd, veel plezier ermee!'); },
+  'draag-outfit': async d => { const dag = d.dag || vandaag(), v = dag > vandaag(); await hang(dag, ids(d), d.look, !v); if (blad.open) await dicht(true); app.toon(); if (v) return toast(`Ingepland op ${datum(dag)}`); const o = S.dagen[dag].outfits.find(o => sleutel(o.itemIds) === sleutel(ids(d))); toast('Genoteerd, veel plezier ermee!', 'In de was', veilig(() => acties['o-was']({ dag, id: o.id }))); },
   niks: async d => { await put('meningen', 'look-' + sleutel(ids(d)).slice(0, 200), { itemIds: ids(d), goed: false }); if (blad.open) await dicht(true); app.toon(); toast('Begrepen, dat stel ik minder voor'); },
-  'o-gedragen': d => wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)),
+  'o-gedragen': async d => { await wijzigDag(d.dag, l => l.map(o => o.id === d.id ? { ...o, gedragen: !o.gedragen } : o)); if (S.dagen[d.dag].outfits.find(o => o.id === d.id).gedragen) toast('Genoteerd: elk stuk telt één keer mee', 'In de was', veilig(() => acties['o-was'](d))); },
   'o-weg': async d => { const oud = S.dagen[d.dag]; await wijzigDag(d.dag, l => l.filter(o => o.id !== d.id)); toast('Outfit verwijderd', 'Ongedaan maken', veilig(async () => { await put('dagen', d.dag, oud); app.toon(); })); },
   'o-was': async d => {
     const o = S.dagen[d.dag].outfits.find(o => o.id === d.id), l = o.itemIds.map(x => S.items[x]).filter(i => i && i.was !== 'wasmand' && ['bovenstuk', 'onderstuk', 'kleedje'].includes(i.categorie) && !soortInfo(i).laag);
