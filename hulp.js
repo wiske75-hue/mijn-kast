@@ -71,7 +71,9 @@ export const kijker = new IntersectionObserver(es => es.forEach(e => { if (e.isI
 export const beelden = r => r.querySelectorAll('[data-foto]').forEach(e => kijker.observe(e));
 /* zonder foto: het silhouet van de soort, in de kleur van het stuk */
 const icoonVan = it => { const k = (KLEUR[(it.kleuren || [])[0]] || {}).hex; return ic(isKledij(it.soort) ? it.soort : isKledij(it.categorie) ? it.categorie : 'kast', it.fotoId ? '' : k); };
-export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-${h(it.categorie)}"${it.fotoId ? ` data-foto="${h(it.fotoId)}" data-maat="${maat}"` : ''}>${icoonVan(it)}${label ? `<span class="label">${h(label)}</span>` : ''}</span>`;
+/* een licht stuk krijgt een iets donkerder vakje, zodat wit niet wegvalt */
+const isLicht = it => { const x = (KLEUR[(it.kleuren || [])[0]] || {}).hex; return !!x && (parseInt(x.slice(1, 3), 16) * .3 + parseInt(x.slice(3, 5), 16) * .59 + parseInt(x.slice(5, 7), 16) * .11) > 178; };
+export const beeld = (it, label = '', maat = 'klein') => `<span class="beeld t-${h(it.categorie)}${isLicht(it) ? ' licht' : ''}"${it.fotoId ? ` data-foto="${h(it.fotoId)}" data-maat="${maat}"` : ''}>${icoonVan(it)}${label ? `<span class="label">${h(label)}</span>` : ''}</span>`;
 
 /* ---------- Venster ---------- */
 export let vuil = null, bijSluiten = null;

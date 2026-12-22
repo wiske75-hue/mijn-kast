@@ -69,6 +69,8 @@ export async function hang(dag, ids, lookId, gedragen, via) {
   if (o) { o.gedragen = o.gedragen || gedragen; if (via) o.via = via; } else d.outfits.push({ id: nieuwId(), lookId: lookId || (lookVan(ids) || {}).id || null, itemIds: ids, gedragen, ...(via ? { via } : {}) });
   await put('dagen', dag, metWeer(dag, d));
 }
+/* een genoteerde of geplande outfit bijsturen, zonder het scherm te hertekenen */
+export async function pasOutfit(dag, id, ids) { const d = structuredClone(S.dagen[dag]), o = d && d.outfits.find(o => o.id === id); if (!o) return false; o.itemIds = ids; o.lookId = (lookVan(ids) || {}).id || null; await put('dagen', dag, d); return true; }
 async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }); d.outfits = fn(d.outfits); await put('dagen', dag, metWeer(dag, d)); app.toon(); }
 
 /* ---------- Kaart met een voorstel ---------- */

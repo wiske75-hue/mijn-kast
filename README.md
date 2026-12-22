@@ -7,6 +7,7 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Mini-Jij:** een SVG-poppetje dat dezelfde soort kleding aantrekt als je outfit, in de tinten die de app in je eigen foto's meet, en dat meegaat met het weer (paraplu, kap, sjaal, muts, zonnebril). Kapsel, haarkleur en huidskleur kies je zelf.
 - **Vandaag:** weer via Open-Meteo, een stylist die outfits uit je eigen kast voorstelt en uitlegt waarom, je outfit noteren, stukken in de was doen en outfits klaarzetten voor de komende dagen.
 - **Drie knoppen:** Dit wordt het, Iets anders of Verras me. Kies je een outfit, dan springt Mini-Jij als sticker op de dag. Trillen kan uit bij de instellingen en alles volgt "minder beweging".
+- **Zelf samenstellen op Vandaag:** tik op een stuk en wissel het meteen, of begin leeg. Wat het best past, staat vooraan.
 - **Swipe je outfit:** vijf outfits als kaarten, daarna je twee beste. Wat je leuk vindt, weegt mee in volgende voorstellen.
 - **Stickerboek en Mijn week:** twaalf stickers voor mooie momenten in je kast, hoogstens één per dag, en een blik op de laatste zeven dagen. Geen punten, en een dag missen kost niets.
 - **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
@@ -48,6 +49,7 @@ Verhoog `VERSIE` in `sw.js`. De app toont dan zelf een melding "Er is een nieuwe
 | `knip.js`, `knip-worker.js`, `vendor/knip/` | Achtergrond verwijderen op het toestel |
 | `poppetje.js`, `minijij.js` | Mini-Jij: de tekening en het aankleden |
 | `stickers.js`, `stickerboek.js` | Stickers en weekstand: rekenwerk en scherm |
+| `samenstel.js`, `bouwer.js` | Outfit samenstellen op Vandaag: rekenwerk en scherm |
 | `stapel.js` | De swipestapel |
 | `iconen.js` | Eigen iconen, met een vorm per kledingsoort |
 | `plezier.js` | Viering, trillen, poses en taferelen op lege schermen |
