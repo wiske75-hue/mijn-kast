@@ -77,7 +77,7 @@ async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { 
 export function voorstelKaart(o, dag, n) {
   const ids = h(o.itemIds.join()), v = dag > vandaag(), vast = !!lookVan(o.itemIds);
   return `<article class="voorstel"><div class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}<button class="hart" data-act="hart" data-ids="${ids}" aria-pressed="${vast}" aria-label="${vast ? 'Outfit niet meer bewaren' : 'Outfit bewaren'}">${ic('hart')}</button><button class="hart links" data-act="pas" data-ids="${ids}" data-dag="${dag}" aria-label="Laat Mini-Jij dit passen">${ic('mij')}</button></div>
-    <h3>${h(o.titel)}</h3>${(o.regels || []).length ? `<div class="regels">${o.regels.map(r => `<span>${REGELS[r]}</span>`).join('')}</div>` : ''}${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
+    <h3>${h(o.titel)}</h3>${(o.regels || []).length ? `<div class="regels">${o.regels.slice(0, 2).map(r => `<span>${REGELS[r]}</span>`).join('')}</div>` : ''}${o.redenen.map(r => `<p>${h(r)}</p>`).join('')}${(o.letOp || []).map(r => `<p class="let">${h(r)}</p>`).join('')}<p class="mut klein"><b>Stylingtip:</b> ${h(o.tip)}</p>
     <div class="rij"><button class="knop blush" data-act="draag-outfit" data-ids="${ids}" data-dag="${dag}">${v ? 'Plan in' : 'Dit draag ik vandaag'}</button><button class="knop smal" data-act="niks" data-ids="${ids}">Niet mijn smaak</button></div></article>`;
 }
 export function styleDit(id, zaad = 0) {

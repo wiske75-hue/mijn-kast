@@ -4,7 +4,7 @@ import { openFoto, teken, maakFoto, hoofdkleurVan } from './foto.js';
 import { knipUit, stopKnip } from './knip.js';
 import { maakBackup, leesBackup } from './backup.js';
 import { meetTinten, metTint, acties as aMij } from './minijij.js';
-import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, acties as aVandaag } from './vandaag.js';
+import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, probeerRegel, acties as aVandaag } from './vandaag.js';
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { lijktOpStuk } from './inspo.js';
 import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, naarBeste, inBeste, acties as aStudio } from './studio.js';
@@ -316,6 +316,7 @@ const A = {
   ...aLooks, ...aVandaag, ...aBeste, ...aAdvies, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'kl-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => kleurFoto(l[0])),
+  'probeer-regel': async d => { probeerRegel(d.v); await dicht(true); A.tab({ v: 'vandaag' }); const e = $('[data-la=stylist]', scherm); if (e) { e.open = true; e.scrollIntoView({ block: 'start' }); const b = $('[data-act=regel][aria-pressed=true]', e); if (b) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - 16; } },
   'naar-inzichten': async () => { if (blad.open) await dicht(true); st.deel = 'inzichten'; A.tab({ v: 'kast' }); scrollTo(0, 0); },
   'naar-slot': async () => { naarSlot(); if (blad.open) await dicht(true); A.tab({ v: 'outfits' }); }, 'naar-vandaag': async () => { await dicht(true); A.tab({ v: 'vandaag' }); },
   fav: async d => { const aan = !S.items[d.id].favoriet; await wijzig(d.id, { favoriet: aan }); document.querySelectorAll(`.fav[data-id="${CSS.escape(d.id)}"]`).forEach(b => b.setAttribute('aria-pressed', aan)); const c = $('.cats', scherm); if (c) { const x = c.scrollLeft; c.innerHTML = catKnoppen(); beelden(c); c.scrollLeft = x; } if (st.cat === 'fav' && !aan) rooster(); },

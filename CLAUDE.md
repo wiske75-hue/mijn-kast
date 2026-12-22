@@ -81,7 +81,9 @@ Voeg nooit zelf een jas toe aan een outfit, ook niet bij koud of nat weer: niet 
 
 ## Jouw kleuren en wat er ontbreekt
 
-`kleuradvies.js` en `gaten.js` rekenen, `advies-scherm.js` toont. Beide staan in Kast-Inzichten.
+`kleuradvies.js`, `figuur.js` en `gaten.js` rekenen, `advies-scherm.js` toont. De quiz en het stijlprofiel open je op Vandaag, in Kast-Inzichten en bij Mijn stijl.
+- **Over een lichaam praten we vriendelijk:** zeg wat een stuk doet ("geeft je meer taille"), nooit wat er mis is, en gebruik geen fruitnamen. Alles is over te slaan en te wissen.
+- **Figuur is een duwtje** (hoogstens 1,6 punten), geen verbod. We kennen enkel soort, pasvorm, kleur en print: beweer niets over een hals, taillehoogte of exacte lengte.
 - **Een voorstel, geen oordeel:** de ondertoon komt uit de proefjes, nooit uit de foto, want licht vervormt kleuren. Wat de foto invult, kijkt de gebruiker na.
 - **De foto wordt nooit bewaard** en verlaat het toestel niet.
 - **Alle kleuren blijven te kiezen.** Wat het best past staat eerst, de rest onder "Andere kleuren".

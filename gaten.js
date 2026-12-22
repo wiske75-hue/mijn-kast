@@ -1,6 +1,7 @@
 /* Wat ontbreekt er nog in je kast? Geen DOM, dus los te testen.
    basis   = zonder dit stuk lukt een gelegenheid of seizoen niet
    sterker = dit stuk combineert met veel van wat je al hebt */
+import { flatteert } from './figuur.js';
 import { SOORTEN, STIJLEN, KLEUREN, KLEUR, KLEURTYPES, SEIZOENEN, LEEG_PROFIEL, soortInfo, bijGezicht, kleurenPassen } from './stylist.js';
 
 export const MINSTENS = 5;
@@ -65,10 +66,10 @@ function sterker(l, p, niet, al) {
     else if (c.kleur && !zelfde.some(i => (i.kleuren || []).some(x => x === c.kleur || KLEUR[x] && KLEUR[x].neutraal && KLEUR[c.kleur].neutraal && KLEUR[x].temp === KLEUR[c.kleur].temp))) k = kleurenVoor(l, c.soort, p).find(x => x.kleur === c.kleur && !x.ver);
     if (!k || k.liefstNiet || k.n < 3) continue;
     const mag = Math.max(1, ...KLEUREN.map(x => partnersVan(l, c.soort, x.naam).length));
-    uit.push({ groep: 'sterker', soort: c.soort, kleur: k.kleur, stijl: c.stijl, n: k.n, sleutels: ['soort|' + c.soort], waarde: k.n / mag * .5 + 3 / (3 + (tel[info.laag ? 'laag' : info.cat] || 0)) + (c.stijl ? .5 : 0) + (zelfde.length ? 0 : .2) });
+    uit.push({ groep: 'sterker', soort: c.soort, kleur: k.kleur, stijl: c.stijl, n: k.n, sleutels: ['soort|' + c.soort], waarde: k.n / mag * .5 + 3 / (3 + (tel[info.laag ? 'laag' : info.cat] || 0)) + (c.stijl ? .5 : 0) + (flatteert(c.soort, p.kenmerken) ? .35 : 0) + (zelfde.length ? 0 : .2) });
   }
   return uit.sort((a, b) => b.waarde - a.waarde).filter(x => { const c = SOORTEN[x.soort].cat; if (gezien.has(x.soort) || (perCat[c] || 0) >= 2) return false; gezien.add(x.soort); perCat[c] = (perCat[c] || 0) + 1; return true; }).slice(0, 5)
-    .map(x => ({ ...x, reden: `${x.stijl ? `${STIJLEN[x.stijl].naam}. ` : ''}Past bij ${x.n} stukken die je al hebt.` }));
+    .map(x => ({ ...x, reden: `${x.stijl ? `${STIJLEN[x.stijl].naam}. ` : ''}Past bij ${x.n} stukken die je al hebt${flatteert(x.soort, p.kenmerken) ? ' en bij je lichaamsbouw' : ''}.` }));
 }
 
 /* Geeft { teWeinig, basis, sterker, balans, onbekend } */

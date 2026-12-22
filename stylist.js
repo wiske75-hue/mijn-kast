@@ -1,6 +1,8 @@
 /* De stylist: stelt outfits samen op het toestel zelf, zonder internet.
    Alles hier is zuivere logica (geen DOM), zodat het los te testen is. */
 
+import { figuurScore, figuurTips, technieken } from './figuur.js';
+
 /* naam, hex, neutraal, temperatuur (w = warm, k = koel, n = beide) */
 export const KLEUREN = [
   ['zwart', '#1f1d1e', 1, 'n'], ['antraciet', '#45474b', 1, 'k'], ['grijs', '#96989b', 1, 'k'], ['wit', '#f7f6f3', 1, 'n'],
@@ -187,9 +189,9 @@ export function seizoenVan(datum = new Date()) {
 const lijst = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' en ' + a[a.length - 1];
 const hoofd = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const uniek = a => [...new Set(a)];
-const hoofdkleur = it => it.kleuren && it.kleuren[0];
-const pasvorm = it => it.pasvorm || soortInfo(it).pas || 'recht';
-const heeftPrint = it => !!it.patroon && it.patroon !== 'effen';
+export const hoofdkleur = it => it.kleuren && it.kleuren[0];
+export const pasvorm = it => it.pasvorm || soortInfo(it).pas || 'recht';
+export const heeftPrint = it => !!it.patroon && it.patroon !== 'effen';
 const FDOEL = { werk: 3.5, casual: 2.5, feestelijk: 4.4, sport: .5 };
 const WDOEL = { winter: 7, herfst: 5, lente: 4.5, zomer: 1.5 };
 /* de, het of meervoud, voor zinnen als "je hemd" en "ze" */
@@ -197,7 +199,7 @@ const MEERVOUD = /^(jeans|sneakers|loafers|ballerina's|bottines|laarzen|pumps|sa
 
 /* ---------- Kleurregels ---------- */
 const TONEN = [['lichtblauw', 'blauw', 'denim', 'marine'], ['ecru', 'beige', 'camel', 'taupe', 'bruin'], ['grijs', 'antraciet', 'zwart'], ['salie', 'groen', 'kaki'], ['roze', 'oudroze', 'bordeaux', 'rood'], ['lila', 'paars'], ['geel', 'oker', 'oranje', 'terracotta']];
-export const REGELS = { toon: 'Ton-sur-ton', sandwich: 'Kleurensandwich' };
+export const REGELS = { toon: 'Ton-sur-ton', sandwich: 'Kleurensandwich', kolom: 'Kleurkolom', derde: 'Het derde stuk', blikvanger: 'Eén blikvanger' };
 /* verschillende tinten van dezelfde kleur, van boven tot onder */
 export function tonSurTon(items) {
   const l = items.filter(i => ['bovenstuk', 'onderstuk', 'kleedje', 'jas'].includes(i.categorie) && hoofdkleur(i)), ks = uniek(l.map(hoofdkleur)), f = TONEN.find(t => ks.every(k => t.includes(k)));
@@ -267,7 +269,9 @@ function beoordeel(items, ctx) {
   const kern = items.filter(i => i.categorie !== 'accessoire');
   let score = 0;
 
-  const kl = kleurScore(kern, durf), toon = tonSurTon(items), sw = sandwich(items), regels = [toon && 'toon', sw && 'sandwich'].filter(Boolean);
+  const kl = kleurScore(kern, durf), toon = tonSurTon(items), sw = sandwich(items), tech = technieken(items), regels = [toon && 'toon', sw && 'sandwich', ...tech.map(t => t[0])].filter(Boolean);
+  for (const [, w, t, s] of tech) { score += s; redenen.push([w, t]); }
+  const fig = figuurScore(items, ctx.profiel.kenmerken); score += fig.s; redenen.push(...fig.redenen);
   if (toon) { kl.s = Math.max(kl.s, .95); kl.t = ''; redenen.push([1.12, `Ton-sur-ton: ${lijst(toon)} zijn tinten van dezelfde kleur, dat oogt lang en doordacht.`]); }
   if (sw) { const zelfdeTas = sw.broer.categorie === 'tas'; score += zelfdeTas ? .15 : .55; if (!zelfdeTas) redenen.push([1.08, `Kleurensandwich: je ${sw.schoen.soort} ${MEERVOUD.test(sw.schoen.soort) ? 'herhalen' : 'herhaalt'} het ${sw.kleur} van je ${sw.broer.soort || 'bovenstuk'}, met ${hoofdkleur(sw.midden) || 'een andere kleur'} ertussen.`]); }
   if (ctx.regel) score += regels.includes(ctx.regel) ? 2.6 : -1.2;
@@ -401,7 +405,7 @@ export function paarGewichten(meningen) {
 
 /* ---------- Tips ---------- */
 function tipVoor(items, ctx, stijl) {
-  const h = s => items.some(i => s.includes(i.soort)), t = [];
+  const h = s => items.some(i => s.includes(i.soort)), t = figuurTips(items, ctx.profiel.kenmerken);
   if (h(['hemd', 'blouse']) && h(['jeans', 'chino', 'wijde broek', 'short'])) t.push('Stop enkel de voorkant losjes in: nonchalant, en je taille komt mooi uit.');
   if (h(['hemd']) && h(['trui', 'cardigan'])) t.push('Laat de kraag en manchetten van je hemd net zichtbaar.');
   if (h(['trui', 'coltrui']) && h(['midirok', 'maxirok'])) t.push('Stop de voorkant van je trui in je rok, zo blijft je silhouet zichtbaar.');
@@ -564,7 +568,7 @@ const WOORD = [
   [/^(chic\w*|elegant\w*)$/, { stijl: 'parijs' }], [/^(parij\w*|frans\w*)$/, { stijl: 'parijs' }], [/^(smart|verzorgd\w*|netjes)$/, { stijl: 'smart' }],
   [/^(luxe\w*|luxueu\w*)$/, { stijl: 'luxe' }], [/^(romantisch\w*|vrouwelijk\w*|zacht)$/, { stijl: 'romantisch' }], [/^(boho|bohemien\w*|hippie\w*)$/, { stijl: 'boho' }],
   [/^(stoer\w*|rock\w*|edgy)$/, { stijl: 'stoer' }], [/^(sportie\w*)$/, { stijl: 'sportief' }], [/^(kleurrijk\w*|speels\w*|vrolijk\w*|fleurig\w*)$/, { stijl: 'kleurrijk' }],
-  [/^(ton-sur-ton|tonsurton|monochroom)$/, { regel: 'toon' }], [/^(kleurensandwich|sandwich)$/, { regel: 'sandwich' }],
+  [/^(ton-sur-ton|tonsurton|monochroom)$/, { regel: 'toon' }], [/^(kleurensandwich|sandwich)$/, { regel: 'sandwich' }], [/^(kleurkolom|kolom)$/, { regel: 'kolom' }], [/^blikvanger$/, { regel: 'blikvanger' }],
   [/^(comfortabel\w*|comfy|gemakkelijk\w*|makkelijk\w*)$/, { comfort: true }],
   [/^(koud\w*|vriest|vriezen|winter\w*|sneeuw\w*|ijskoud)$/, { seizoen: 'winter' }], [/^(warm|heet|zomer\w*|zonnig\w*|hitte)$/, { seizoen: 'zomer' }],
   [/^(herfst\w*|fris|frisjes)$/, { seizoen: 'herfst' }], [/^lente\w*$/, { seizoen: 'lente' }],

@@ -1,7 +1,8 @@
 /* Vandaag: weer, weekplanning, outfit van de dag en de stylist */
 import { S, put } from './store.js';
 import { stelVoor, vergeten, REGELS, seizoenVan, leesVraag, CATS, STIJLEN, DOELEN, KLEURTYPES, KLEUREN, KLEUR, GELEGENHEDEN } from './stylist.js';
-import { gatenNu, gatRij } from './advies-scherm.js';
+import { TECHNIEKEN } from './figuur.js';
+import { profielKnop, gatenNu, gatRij } from './advies-scherm.js';
 import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } from './weer.js';
 import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
 import { profiel, weerOp, stylistOpties, lookVan, lookNaam, voorstelKaart, pasOutfit } from './looks.js';
@@ -92,9 +93,10 @@ function stylist() {
     <form id="vraagform" class="zoek"><label><input id="svraag" name="svraag" maxlength="140" autocomplete="off" enterkeyhint="search" aria-label="Wat zoek je?" placeholder="Bv. etentje, stoer, geen hakken…" value="${h(V.tekst)}"></label><button class="rond" aria-label="Vraag de stylist">${ic('zoek')}</button></form>
     ${q ? `<p class="mut klein begrepen">${q.begrepen.length ? 'Ik zoek: ' + h(q.begrepen.join(' · ')) : 'Dat begrijp ik nog niet. Probeer een gelegenheid, stijl, kleur of kledingstuk.'} <button data-act="vraag-weg">Wissen</button></p>` : ''}
     <div class="chips veeg">${GELEGENHEDEN.map(g => chipje('gel', 'gel', g, hoofd(g), (q && q.gelegenheid || V.gel) === g)).join('')}${Object.entries(REGELS).map(([k, t]) => chipje('regel', 'regel', k, t, extra.regel === k)).join('')}</div>
-    ${extra.regel ? `<p class="mut klein begrepen">${r.outfits.length && !r.outfits[0].regels.includes(extra.regel) ? `Een ${REGELS[extra.regel].toLowerCase()} lukt niet met wat nu schoon is en past. Dit komt in de buurt.` : extra.regel === 'toon' ? 'Verschillende tinten van dezelfde kleur, van boven tot onder.' : 'Je schoenen herhalen de kleur van je bovenstuk, laagje of tas, met iets anders ertussen.'}</p>` : ''}
+    ${extra.regel ? `<p class="mut klein begrepen">${r.outfits.length && !r.outfits[0].regels.includes(extra.regel) ? `“${REGELS[extra.regel]}” lukt niet met wat nu schoon is en past. Dit komt in de buurt.` : h(TECHNIEKEN.find(t => t[0] === extra.regel)[2])}</p>` : ''}
     ${r.outfits.length ? `${r.soepel ? `<p class="mut klein begrepen">Er is te weinig aangeduid voor ${r.soepel === 1 && o.gelegenheid ? `“${h(o.gelegenheid)}”` : 'dit seizoen'}, dus ik keek ook naar andere stukken.</p>` : ''}<div class="voorstellen">${r.outfits.map((x, n) => voorstelKaart(x, V.dag, n)).join('')}</div><button class="knop breed" data-act="anders">${ic('dobbel')}Andere ideeën</button>`
       : `<div class="leeg"><h3>Nog geen outfit</h3><p class="mut">${r.mist && r.mist.length ? `Ik mis nog ${h(r.mist.join(' en '))} dat past en schoon is.` : 'Ik vind niets dat bij je vraag past. Probeer minder voorwaarden.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></div>`}<button class="knop" data-act="stijl">Mijn stijl aanpassen</button></div></details>
+    ${profielKnop()}
     ${shopKast()}
     ${tips.length ? `${la('sterker', 'ster', 'Wat ontbreekt er nog?', 'Stukken die je kast sterker maken')}<div class="lijst">${tips.map(gatRij).join('')}</div><button class="knop" data-act="naar-inzichten">Alles bekijken in Kast-Inzichten</button></div></details>` : ''}</div>`, r.outfits[0]];
 }
@@ -142,12 +144,14 @@ export function toonStijl() {
     ${p.stijlen.length ? `<p class="mut klein">${p.stijlen.map(s => `<b>${h(STIJLEN[s].naam)}:</b> ${h(STIJLEN[s].uitleg.toLowerCase())}`).join('<br>')}</p>` : ''}
     ${g('Wat wil je bereiken?', '', Object.entries(DOELEN).map(([k, t]) => chipje('p-chip', 'doelen', k, t, p.doelen.includes(k))).join(''))}
     ${g('Mijn kleurtype', 'Kleuren die bij je type passen, krijgen voorrang dicht bij je gezicht. Alle andere kleuren blijven mogelijk.', Object.entries(KLEURTYPES).map(([k, t]) => chipje('p-chip', 'kleurtype', k, t.naam, p.kleurtype === k)).join(''))}
-    ${p.kleurtype ? `<div class="type"><b>${KLEURTYPES[p.kleurtype].uitleg}</b><div class="stalen">${KLEURTYPES[p.kleurtype].ja.map(k => `<span title="${k}" style="background:${KLEUR[k].hex}"></span>`).join('')}</div></div>` : ''}<button class="knop" data-act="kl-open">Mijn kleuren zoeken</button>
+    ${p.kleurtype ? `<div class="type"><b>${KLEURTYPES[p.kleurtype].uitleg}</b><div class="stalen">${KLEURTYPES[p.kleurtype].ja.map(k => `<span title="${k}" style="background:${KLEUR[k].hex}"></span>`).join('')}</div></div>` : ''}<button class="knop" data-act="kl-open">Mijn stijlprofiel bekijken</button>
     ${g('Mijn lievelingskleuren', `Kies er tot vijf (${p.graag.length}/5).`, KLEUREN.map(k => chipje('p-chip', 'graag', k.naam, hoofd(k.naam), p.graag.includes(k.naam), bol(k))).join(''))}
     ${g('Liever niet', '', KLEUREN.map(k => chipje('p-chip', 'liefstNiet', k.naam, hoofd(k.naam), p.liefstNiet.includes(k.naam), bol(k))).join(''))}
     ${g('Schoenen', '', chipje('p-chip', 'geenHakken', '1', 'Geen hakken voorstellen', p.geenHakken))}<div class="onder"><button class="knop hoofd breed" data-act="dicht">Klaar</button></div>`);
   blad.scrollTop = y;
 }
+/* vanuit het stijlprofiel een techniek uitproberen */
+export function probeerRegel(v) { V.regel = v; V.vraag = null; V.tekst = ''; V.gezien = []; V.la.stylist = true; V.dag = vandaag(); V.vast = false; }
 export const acties = {
   ...aBouw,
   'iets-anders': ietsAnders, verras, poseer: (d, b) => poseer(b), 'droeg-kies': kiesStukken, 'droeg-stuk': kiesStuk, 'week-dag': async d => { await dicht(true); acties.dag(d); scrollTo(0, 0); },
