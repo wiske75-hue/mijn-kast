@@ -15,6 +15,15 @@ Zo zit het hier in elkaar:
 - **Hoeken:** `--in` van de kaart waar iets in zit. **Kleuren:** OKLCH-tint 5 (rood), 50 (nude) of 132 (pistache).
 - **Uitgave:** verhoog `VERSIE` in `sw.js` en zet nieuwe bestanden in `BESTANDEN`.
 
+## Wat we van sterke ontwerpen overnemen
+
+- **De beslissing op het eerste scherm** (Material 3 Expressive: opvallende hoofdacties worden sneller gezien). Op Vandaag staan outfit, stukken en "Dit wordt het" boven de menubalk vanaf 360 × 740. Komt er iets bij, meet dat opnieuw.
+- **Niet alles even luid** (Linear). Eén gevulde hoofdknop per scherm. Wat samenhoort zit in één kaart (`.groep`), niet in losse kaarten met elk een schaduw.
+- **Actieve filters zichtbaar** (Baymard). Elk filter staat boven de kast en is met één tik weg; een getal alleen volstaat niet.
+- **Lege schermen** zeggen wat er is, waarom, en geven de volgende stap (Nielsen Norman Group).
+- **Vaste lettertrap:** .75, .875, 1, 1.125, 1.375, 1.625, 2, 2.5, 3.25 en 5rem. Geen tussenmaten.
+- **Vlug:** een tik toont binnen 200 ms iets (Core Web Vitals, INP).
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.

@@ -14,7 +14,7 @@ const heeft = p => items().some(i => !i.gearchiveerd && !i.verborgen && plekVan(
 function vakken() {
   const l = [...opVolgorde(U.ids, S.items).map(id => [plekVan(S.items[id]), id]), ...leegVan(U.ids, S.items).map(p => [p, null])].sort((a, b) => Object.keys(PLEKKEN).indexOf(a[0]) - Object.keys(PLEKKEN).indexOf(b[0]));
   const n = l.filter(x => x[0] === 'acc').length, bij = ['laag', 'jas', 'tas', 'acc'].filter(p => (p === 'acc' ? n < 3 : !l.some(x => x[0] === p)) && heeft(p));
-  return `<div class="vakken">${l.map(([p, id]) => vak(p, id)).join('')}</div>${bij.length ? `<div class="veeg bijvakken">${bij.map(p => `<button class="chip" data-act="vak" data-plek="${p}" data-id="" aria-expanded="${!!(U.open && U.open.plek === p && !U.open.id)}">${ic('plus')}${PLEKKEN[p][0]}</button>`).join('')}</div>` : ''}`;
+  return `<div class="vakken">${[...l, ...bij.map(p => [p])].map(([p, id]) => vak(p, id)).join('')}</div>`;
 }
 function keuze() {
   if (!U.open) return ''; const { plek, id } = U.open, l = keuzesVoor(plek, U.ids, id, items(), stylistOpties(U.dag));
@@ -28,7 +28,7 @@ function teken(ookKeuze) {
   const oud = new Map([...$('#bouw', scherm).querySelectorAll('.beeld[data-foto] img')].map(i => [i.parentElement.dataset.foto, i])), vul = el => { el.querySelectorAll('.beeld[data-foto]').forEach(b => { const i = oud.get(b.dataset.foto); if (!i) return; const c = i.cloneNode(); c.style.animation = 'none'; b.classList.toggle('los', i.parentElement.classList.contains('los')); b.replaceChildren(c, ...b.querySelectorAll('.label')); b.removeAttribute('data-foto'); b.dataset.vol = 1; }); beelden(el); };
   /* data-foto blijft nodig om later opnieuw te hergebruiken */
   const merk = el => { const ids = [...el.querySelectorAll('.beeld[data-foto]')].map(b => [b, b.dataset.foto]); vul(el); ids.forEach(([b, f]) => { b.dataset.foto = f; }); };
-  v.innerHTML = vakken(); merk(v);
+  const x = v.firstElementChild ? v.firstElementChild.scrollLeft : 0; v.innerHTML = vakken(); merk(v); v.firstElementChild.scrollLeft = x;
   if (ookKeuze) { k.innerHTML = keuze(); k.hidden = !U.open; merk(k); } else k.querySelectorAll('.vakkeuzes button').forEach(b => b.setAttribute('aria-pressed', !!U.open && b.dataset.id === U.open.id));
 }
 let rij = Promise.resolve();

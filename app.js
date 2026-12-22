@@ -50,6 +50,12 @@ function rooster() {
     + (l.length ? `<div class="rooster">${l.map(kaartje).join('')}</div>` : `<div class="leeg"><h2>Niets gevonden</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Je archief is leeg.' : 'Probeer een ander zoekwoord of minder filters.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
   beelden(el);
 }
+/* wat er nu aan filters staat, elk met één tik weg; enkel een getal zegt niet waarom je iets niet ziet */
+function actief() {
+  const f = st.f, uit = (g, v, t) => `<button class="chip" data-act="filter-weg" data-g="${g}" data-v="${h(v)}" aria-label="Filter ${h(t)} weghalen">${h(t)}${ic('sluit')}</button>`;
+  const l = [f.was && uit('was', f.was, f.was === 'schoon' ? 'Schoon' : 'In de was'), f.lang && uit('lang', '1', 'Lang niet gedragen'), ...['seizoenen', 'gelegenheden', 'kleuren', 'stijlen', 'merken'].flatMap(g => f[g].map(v => uit(g, v, g === 'stijlen' ? STIJLEN[v].naam : g === 'merken' ? v : hoofd(v))))].filter(Boolean);
+  return l.length ? `<div class="actief" role="group" aria-label="Actieve filters">${l.join('')}${l.length > 1 ? '<button class="chip wisalles" data-act="wis-filters">Alles wissen</button>' : ''}</div>` : '';
+}
 function toonKast() {
   const n = items().filter(i => !i.gearchiveerd).length;
   const bk = S.settings.app || {}, oud = n >= 5 && (!bk.backup || Date.now() - bk.backup > 14 * 864e5);
@@ -58,7 +64,7 @@ function toonKast() {
   if (['looks', 'selfies', 'boeken'].includes(st.deel)) { scherm.innerHTML = kop + deelHtml(st.deel); beelden(scherm); return; }
   if (st.deel === 'inzichten') { scherm.innerHTML = kop + `<h2 class="deelkop">Kast-Inzichten</h2><div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
   scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" name="zoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek op naam, merk of kleur…" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
-    <div class="cats">${catKnoppen()}</div>
+    <div class="cats">${catKnoppen()}</div>${actief()}
     <div id="rooster"></div>${oud ? '<div class="balk onderaan"><span>Je kast staat enkel op dit toestel. Tijd voor een back-up?</span><button class="knop" data-act="backup">Bewaar</button></div>' : ''}<button class="plus" data-act="nieuw" aria-label="Kledingstukken toevoegen">${ic('plus')}</button>`;
   beelden($('.cats', scherm)); rooster();
 }
@@ -312,6 +318,7 @@ const A = {
   'f-knip': async d => { F.vuil = true; if (d.v) return knipForm(); F.geknipt = false; F.stand = { zoom: 1, x: 0, y: 0 }; tekenForm(); },
   'f-chip': d => fChip(d.g, d.v),
   'x-chip': d => { const f = st.f, g = d.g, v = d.v; if (g === 'sorteer') st.sorteer = v; else if (g === 'was') f.was = f.was === v ? '' : v; else if (g === 'lang') f.lang = !f.lang; else f[g] = f[g].includes(v) ? f[g].filter(x => x !== v) : [...f[g], v]; toon(); toonFilters(); },
+  'filter-weg': d => { const f = st.f, g = d.g; if (g === 'was') f.was = ''; else if (g === 'lang') f.lang = false; else f[g] = f[g].filter(x => x !== d.v); toon(); const n = $('.actief button', scherm) || $('[data-act=filters]', scherm); if (n) n.focus({ preventScroll: true }); },
   'wis-filters': () => { st.f = leegFilter(); st.zoek = ''; toon(); if (blad.open) toonFilters(); },
   draag: d => draag(d.id), bewerk: d => formulier(S.items[d.id]),
   was: async d => { const w = S.items[d.id].was === 'wasmand'; await wijzig(d.id, { was: w ? 'schoon' : 'wasmand' }); toon(); toonStuk(d.id); },

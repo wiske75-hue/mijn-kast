@@ -12,6 +12,7 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Stickerboek en Mijn week:** twaalf stickers voor mooie momenten in je kast, hoogstens één per dag, en een blik op de laatste zeven dagen. Geen punten, en een dag missen kost niets.
 - **Webrichtlijnen:** de app volgt de Web Interface Guidelines van Vercel, voor zover ze passen. `tests/richtlijnen.test.mjs` kijkt dat na, `CLAUDE.md` zegt wat bewust anders is.
 - **Beweging:** rustig en vlug, naar de ideeën van Emil Kowalski. Vensters en meldingen veeg je naar beneden weg.
+- **Eerste scherm:** je outfit, de stukken en de hoofdknop staan samen in beeld. Filters in je kast blijven zichtbaar en haal je met één tik weg.
 - **Weerregels:** temperatuur, regen en wind tellen mee. Boven 40% kans op regen raadt de app suède af en een jas met kap of een paraplu aan; bij windstoten vanaf 50 km/u geen paraplu.
 - **Mijn stijl:** stijlen, doelen, kleurtype (lente, zomer, herfst, winter), vijf lievelingskleuren en kleuren die je liever niet draagt.
 - **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.

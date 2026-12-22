@@ -28,3 +28,7 @@ test('beweging volgens Emil Kowalski', () => {
   /* gewone overgangen blijven onder 300 ms; vensters en meldingen mogen langer */
   for (const [r, d] of css.matchAll(/[^{}\n]*\{[^{}]*transition:[^;}]*?(\.\d+)s[^}]*\}/g)) if (!/blad|toast/.test(r)) assert.ok(+d <= .3, r.slice(0, 120));
 });
+test('vaste lettertrap', () => {
+  const trap = ['.75', '.875', '1', '1.125', '1.375', '1.625', '2', '2.5', '3.25', '5'];
+  for (const [r] of css.matchAll(/font(?:-size)?:[^;}]*/g)) if (!r.includes('clamp(')) for (const [, m] of r.matchAll(/(\d*\.?\d+)rem/g)) assert.ok(trap.includes(m), r);
+});

@@ -37,6 +37,9 @@ export async function meetTinten() {
   } finally { bezig = false; }
 }
 
+/* na elkaar bewaren, zodat een vlugge tweede keuze de eerste niet overschrijft */
+let bewaring = Promise.resolve();
+const bewaarMij = x => (bewaring = bewaring.catch(() => {}).then(() => put('settings', 'avatar', { ...mij(), ...x })));
 export function toonMij() {
   const m = mij(), y = blad.open ? blad.scrollTop : 0, vb = document.querySelector('.held [data-pop]'), ids = vb ? vb.dataset.pop.split(',').filter(Boolean) : [];
   const g = (t, html) => `<fieldset class="veld"><legend>${t}</legend><div class="chips">${html}</div></fieldset>`, staal = (g, v, hex, naam, aan) => `<button type="button" class="staal" data-act="mij" data-g="${g}" data-v="${h(v)}" aria-pressed="${aan}" aria-label="${h(naam)}" style="background:${hex}"></button>`;
@@ -47,10 +50,13 @@ export function toonMij() {
     ${g('Huidskleur', HUIDEN.map((x, n) => staal('huid', n, x, `Huidskleur ${n + 1} van ${HUIDEN.length}`, m.huid === n)).join(''))}
     ${g('Gezicht', Object.entries(GEZICHT).map(([k, t]) => chipje('mij', 'gezicht', k, t, m.gezicht === k)).join(''))}
     <div class="onder"><button class="knop hoofd breed" data-act="dicht">Klaar</button></div>`);
-  document.querySelector('#mijnaam').onchange = async e => { await put('settings', 'avatar', { ...mij(), naam: e.target.value.trim() }); app.toon(); };
+  document.querySelector('#mijnaam').onchange = async e => { await bewaarMij({ naam: e.target.value.trim() }); app.toon(); };
   blad.scrollTop = y;
 }
 export const acties = {
   'mini-jij': toonMij,
-  mij: async d => { await put('settings', 'avatar', { ...mij(), [d.g]: d.g === 'huid' ? +d.v : d.v }); app.toon(); toonMij(); const b = blad.querySelector(`[data-g="${d.g}"][data-v="${CSS.escape(d.v)}"]`); if (b) b.focus({ preventScroll: true }); },
+  mij: async d => { await bewaarMij({ [d.g]: d.g === 'huid' ? +d.v : d.v }); app.toon();
+    /* intussen gesloten? Dan blijft het dicht. Intussen aan het typen? Dan blijft je tekst staan. */
+    const veld = blad.open && blad.querySelector('#mijnaam'); if (!veld) return; const typt = document.activeElement === veld, tekst = veld.value; toonMij();
+    const nieuw = blad.querySelector('#mijnaam'); if (tekst !== nieuw.value) { nieuw.value = tekst; if (!typt) nieuw.onchange({ target: nieuw }); } if (typt) return nieuw.focus({ preventScroll: true }); const b = blad.querySelector(`[data-g="${d.g}"][data-v="${CSS.escape(d.v)}"]`); if (b) b.focus({ preventScroll: true }); },
 };
