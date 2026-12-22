@@ -32,3 +32,12 @@ test('vaste lettertrap', () => {
   const trap = ['.75', '.875', '1', '1.125', '1.375', '1.625', '2', '2.5', '3.25', '5'];
   for (const [r] of css.matchAll(/font(?:-size)?:[^;}]*/g)) if (!r.includes('clamp(')) for (const [, m] of r.matchAll(/(\d*\.?\d+)rem/g)) assert.ok(trap.includes(m), r);
 });
+
+test('ruimte komt uit een vaste trap', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8'), trap = new Set([0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32, 48, 72]), mis = [];
+  for (const [, eigenschap, waarde] of css.matchAll(/[;{\s](gap|padding[a-z-]*|margin[a-z-]*):([^;}]*)/g)) {
+    if (/calc|env|max\(/.test(waarde)) continue;
+    for (const [, n] of waarde.matchAll(/(?<![\d.])([\d.]+)px/g)) if (!trap.has(+n)) mis.push(`${eigenschap}:${waarde}`);
+  }
+  assert.deepEqual(mis, []);
+});

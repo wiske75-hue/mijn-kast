@@ -46,6 +46,17 @@ Bron: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill (MIT), profiel "Wa
 
 Niet overgenomen: hun kleuren en lettertypes (Kersenlak is gekozen), landingspagina's en kaarten.
 
+## Rangorde en ruimte (Refactoring UI)
+
+Naar de bekende principes van Adam Wathan en Steve Schoger. Het boek is betaald: niets eruit kopiëren.
+- **Eén hoofdknop per scherm**, bovenaan waar je ze nodig hebt. Dan gewone knoppen, en wat je zelden doet (bewerken, archiveren, verwijderen) als rustige tekst in `.zelden`.
+- **Geen etiketten waar de waarde voor zich spreekt:** "Jeans · blauw · pasvorm ruim", geen tabel met "Kleur: blauw".
+- **Getallen groot, uitleg klein en gedempt.** Kleur enkel als ze iets betekent.
+- **Ruimtetrap:** 0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32, 48 en 72 px (een test bewaakt dit). Tussen groepen meer ruimte dan erbinnen.
+- **Twee soorten diepte:** `--sch` voor kaarten, `--hoog` voor wat erboven zweeft.
+- **Instellingen** zijn rijen met de huidige keuze eronder, aan/uit is een schakelaar.
+- **Een leeg scherm** zegt wat je moet doen om het te vullen.
+
 ## Beweging
 
 Volg de ideeën van Emil Kowalski (MIT): https://github.com/emilkowalski/skill, vooral `emil-design-eng`, `remove-animations`, `gestures` en `interrupt-ui`.
