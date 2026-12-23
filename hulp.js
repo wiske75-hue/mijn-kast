@@ -60,7 +60,25 @@ export function vraag(titel, tekst, ja, nee = 'Annuleren') {
   const d = $('#vraag'); d.innerHTML = `<div class="bin"><h2>${h(titel)}</h2><p>${h(tekst)}</p><div class="rij"><button class="knop" value="">${h(nee)}</button><button class="knop hoofd" value="ja">${h(ja)}</button></div></div>`;
   return new Promise(r => { d.returnValue = ''; d.querySelectorAll('button').forEach(b => { b.onclick = () => d.close(b.value); }); d.onclose = () => r(d.returnValue === 'ja'); d.showModal(); });
 }
-export const veilig = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); toast(e && e.name === 'QuotaExceededError' ? 'Je opslag is vol. Maak eerst plaats op je toestel.' : (e && e.message) || 'Er ging iets mis. Probeer het nog eens.', 'Oké', () => {}, 6e5); } };
+/* Een fout in gewone taal. Onze eigen fouten zijn al Nederlands (gewone Error); al de rest komt van de browser. */
+export function foutTekst(e) {
+  const n = (e && e.name) || '', m = String((e && e.message) || '');
+  if (n === 'QuotaExceededError') return 'Je opslag is vol, dus dit is niet bewaard. Maak plaats vrij op je toestel en probeer opnieuw.';
+  if (/^(TimeoutError|AbortError|NetworkError)$/.test(n) || /failed to fetch|load failed|networkerror|importing a module/i.test(m)) return navigator.onLine === false ? 'Je hebt geen internet. Probeer het opnieuw zodra je verbinding hebt.' : 'De verbinding lukte niet. Probeer het zo meteen opnieuw.';
+  if (/^(InvalidStateError|UnknownError|VersionError|TransactionInactiveError|DataError)$/.test(n)) return 'Bewaren lukte even niet. Sluit de app helemaal, open ze opnieuw en probeer het nog eens.';
+  if (/^(NotAllowedError|SecurityError)$/.test(n)) return 'Je toestel geeft hiervoor geen toestemming. Je kan dat aanpassen in de instellingen van je browser.';
+  return n === 'Error' && m ? m : 'Er ging iets mis. Er is niets gewist. Probeer het nog eens.';
+}
+export const veilig = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); toast(foutTekst(e), 'Oké', () => {}, 6e5); } };
+/* Laat zien dat er iets bezig is. Pas na even wachten, zodat snelle dingen niet flitsen. */
+export async function wacht(tekst, belofte) {
+  const t = $('#toast'); let ik = null; const k = setTimeout(() => { toast(tekst, null, null, 12e4); ik = document.createElement('i'); ik.className = 'draaier'; ik.setAttribute('aria-hidden', 'true'); t.prepend(ik); }, 250);
+  try { return await belofte; } finally { clearTimeout(k); if (ik && t.contains(ik)) { clearTimeout(toastT); t.className = ''; } }
+}
+export async function knopBezig(b, belofte) {
+  const k = setTimeout(() => { if (!$('#vraag').open) { b.classList.add('wacht'); b.setAttribute('aria-busy', 'true'); } }, 350);
+  try { return await belofte; } finally { clearTimeout(k); b.classList.remove('wacht'); b.removeAttribute('aria-busy'); }
+}
 
 /* ---------- Gegevens ---------- */
 export const items = () => Object.values(S.items);

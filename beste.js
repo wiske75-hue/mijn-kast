@@ -2,6 +2,7 @@
 import { S } from './store.js';
 import { besteOutfits, SEIZOENEN, seizoenVan, KLEUR } from './stylist.js';
 import { $, h, hoofd, ic, scherm, vandaag, items, beeld, beelden, open } from './hulp.js';
+import { leegeKast } from './plezier.js';
 import { profiel, stylistOpties, collage, plaats, lookNaam, voorstelKaart } from './looks.js';
 
 const GEL = ['werk', 'casual', 'feestelijk'], B = { gel: '', seizoen: '', sleutel: null, lijst: [], mist: [] };
@@ -25,7 +26,7 @@ export function toonBeste(kop) {
     <p class="mut klein aantal" role="status">${l.length === 1 ? '1 outfit' : `${l.length} outfits`} · ${h(waar)}</p>
     ${l.length ? `<div class="rooster beste-outfits">${l.map((o, n) => { const was = inWas(o.itemIds).length; return `<button class="stuk look" data-act="b-open" data-ids="${h(o.itemIds.join())}"><span class="vlak v-${['lila', 'pist', 'boter', 'perzik'][n % 4]}">${collage(plaats(o.itemIds))}</span><b>${h(lookNaam(o.itemIds))}</b><small>${h([B.gel ? '' : hoofd(o.gelegenheid), kleurenVan(o.itemIds), was && 'deels in de was'].filter(Boolean).join(' · '))}</small></button>`; }).join('')}</div>
       ${profiel().stijlen.length ? '' : '<div class="balk"><span>Kies je stijl, dan stem ik deze outfits daarop af.</span><button class="knop" data-act="stijl">Stijl kiezen</button></div>'}`
-      : `<section class="leeg"><h2>Nog geen sterke outfit</h2><p class="mut">${B.mist.length ? `Ik mis nog ${h(B.mist.join(' en '))} voor deze keuze.` : 'Ik toon hier enkel wat echt goed samengaat, met schoenen erbij. Kies een andere gelegenheid of een ander seizoen, of voeg kleren toe.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></section>`}`;
+      : !items().length ? leegeKast('Hier komen je beste outfits', 'Voeg eerst kledingstukken toe. Ik zoek dan welke combinaties het sterkst zijn.') : `<section class="leeg"><h2>Nog geen sterke outfit</h2><p class="mut">${B.mist.length ? `Ik mis nog ${h(B.mist.join(' en '))} voor deze keuze.` : 'Ik toon hier enkel wat echt goed samengaat, met schoenen erbij. Kies een andere gelegenheid of een ander seizoen, of voeg kleren toe.'}</p><button class="knop hoofd" data-act="nieuw">Kledingstuk toevoegen</button></section>`}`;
   beelden(scherm);
   /* het gekozen seizoen of de gekozen gelegenheid altijd in beeld */
   scherm.querySelectorAll('.chips.veeg').forEach(c => { const b = $('[aria-pressed=true]', c); if (b) c.scrollLeft = b.offsetLeft + b.offsetWidth - c.offsetLeft - c.clientWidth + 16; });

@@ -6,7 +6,7 @@ import { reisDagen, momentenVoor, volgorde, weerVan, vulReis, paklijst, staatErA
 import { $, h, hoofd, ic, nieuwId, scherm, items, beeld, beelden, toast, veilig, open, dicht, blad, app, vandaag } from './hulp.js';
 import { stylistOpties, profiel, hang, lookKaart } from './looks.js';
 import { pop } from './minijij.js';
-import { tafereel, tril, vier } from './plezier.js';
+import { leegeKast, tafereel, tril, vier } from './plezier.js';
 import { geefSticker } from './stickerboek.js';
 
 const P = { deel: 'reis', reis: null, blad: 'outfits', caps: null, haalt: '', fout: '' };
@@ -38,6 +38,7 @@ const voortgang = r => { const l = paklijst(r, items()), k = [...l.kleren, ...l.
 const balkje = (v, naam) => `<span class="voortgang" role="progressbar" aria-label="${naam}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v * 100)}"><i style="width:${v * 100}%"></i></span>`;
 function reizenHtml() {
   const l = reizen(), straks = l.filter(r => r.tot >= vandaag()), voorbij = l.filter(r => r.tot < vandaag()).reverse();
+  if (!l.length && !items().length) return leegeKast('Waar ga je naartoe?', 'Voeg eerst je kleren toe. Daarna vertel je me wanneer en waarheen, en maak ik per dag een outfit en een paklijst.', 'koffer');
   if (!l.length) return `<section class="leeg">${tafereel('koffer')}<h2>Waar ga je naartoe?</h2><p class="mut">Vertel me wanneer en waarheen. Ik kijk naar het weer, stel per dag een outfit samen en maak een paklijst zonder dubbels.</p><button class="knop hoofd groot" data-act="reis-nieuw">Reis toevoegen</button></section>`;
   const kaart = r => { const v = voortgang(r), n = dagNr(r.van) - dagNr(vandaag()); return `<button class="reiskaart" data-act="reis" data-id="${h(r.id)}"><span class="koffertje">${ic('inpakken')}</span><span class="ptekst"><b>${h(r.naam)}</b><small>${h(periode(r))}${n > 0 ? ` · nog ${meerv(n, 'dag', 'dagen')}` : r.tot >= vandaag() ? ' · nu bezig' : ''}</small>${r.tot >= vandaag() ? balkje(v.deel, 'Ingepakt') : ''}</span>${ic('rechts')}</button>`; };
   return `<div class="lijst">${straks.map(kaart).join('')}</div><button class="knop hoofd breed deelknop" data-act="reis-nieuw">${ic('plus')}Reis toevoegen</button>${voorbij.length ? `<section class="blok"><h2>Voorbij</h2><div class="lijst">${voorbij.map(kaart).join('')}</div></section>` : ''}`;
@@ -148,6 +149,7 @@ const capsIds = c => [...c.top, ...c.onder, ...c.schoen], bestaat = c => capsIds
 const capsOpties = () => ({ ...basisOpties(), seizoen: seizoenVan() });
 function capsHtml() {
   const l = Object.values(S.capsules).sort((a, b) => b.id.localeCompare(a.id)); if (!P.caps || !S.capsules[P.caps]) P.caps = l[0] ? l[0].id : null; const c = caps();
+  if (!c && !items().length) return leegeKast('9 stukken, 10 outfits', 'Voeg eerst je kleren toe. Je hebt minstens 3 bovenstukken, 3 broeken of rokken en 3 paar schoenen nodig.');
   if (!c) return `<section class="leeg">${tafereel('rek')}<h2>9 stukken, 10 outfits</h2><p class="mut">Kies 3 bovenstukken, 3 broeken of rokken en 3 paar schoenen. Draag twee weken lang enkel daaruit en ontdek hoeveel je ermee kan. Jassen, laagjes en accessoires mogen altijd.</p><button class="knop hoofd groot" data-act="caps-nieuw">Kies mijn 9 stukken</button></section>`;
   const klaar = c.outfits.filter(o => o.dag).length, vrij = !klaar, weg = !bestaat(c), nuNr = c.outfits.findIndex(o => !o.dag), alVandaag = c.outfits.some(o => o.dag === vandaag());
   return `<section class="kaart capskaart"><div class="kop2"><h2>${klaar === c.outfits.length ? 'Gelukt!' : klaar ? `${klaar} van ${c.outfits.length} gedragen` : 'Jouw 9 stukken'}</h2>${vrij ? `<button class="knop klein" data-act="caps-anders">${ic('dobbel')}Andere stukken</button>` : ''}</div>

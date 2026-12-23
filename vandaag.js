@@ -4,10 +4,10 @@ import { stelVoor, vergeten, REGELS, seizoenVan, leesVraag, CATS, STIJLEN, DOELE
 import { TECHNIEKEN } from './figuur.js';
 import { profielKnop, gatenNu, gatRij } from './advies-scherm.js';
 import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } from './weer.js';
-import { $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
+import { wacht, $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
 import { profiel, weerOp, stylistOpties, lookVan, lookNaam, voorstelKaart, pasOutfit } from './looks.js';
 import { pop, mij, kleedAan } from './minijij.js';
-import { poseKnop, poseer, tril } from './plezier.js';
+import { leegeKast, poseKnop, poseer, tril } from './plezier.js';
 import { selfieStrook, selfiesVan } from './profiel.js';
 import { weekRij } from './stickerboek.js';
 import { bouwer, sluitKeuze, acties as aBouw } from './bouwer.js';
@@ -28,7 +28,7 @@ const lucht = (w, s) => !w ? '' : `<div class="lucht" aria-hidden="true">${s.bri
 function weerTekst(w) {
   const s = S.settings.weer;
   if (!s || !s.plaats) return ['', '<p class="klein">Kies je plaats, dan let ik op regen, wind en kou.</p><button class="knop klein" data-act="plaats">Plaats kiezen</button>'];
-  if (!w) return ['', `<p class="klein"><b>${h(s.plaats.naam)}</b><br>${V.dag < vandaag() ? 'Geen weer bewaard voor deze dag.' : V.fout ? h(V.fout) + ' Ik ga uit van het seizoen.' : 'Weer ophalen…'}</p>${V.dag < vandaag() ? '' : '<button class="knop klein" data-act="weer-nu">Weer vernieuwen</button>'}`];
+  if (!w) return ['', `<p class="klein"><b>${h(s.plaats.naam)}</b><br>${V.dag < vandaag() ? 'Geen weer bewaard voor deze dag.' : V.fout ? h(V.fout) + ' Ik ga uit van het seizoen.' : '<span class="laadregel"><i class="draaier" aria-hidden="true"></i>Weer ophalen…</span>'}</p>${V.dag < vandaag() ? '' : '<button class="knop klein" data-act="weer-nu">Weer vernieuwen</button>'}`];
   const t = soortWeer(w.code)[1], oud = Date.now() - s.data.op > 6 * 36e5, nu = V.dag === vandaag() && s.data.nu != null && !oud;
   return [`<p class="advies">${h(advies(w))}</p><p class="klein bron"><button data-act="plaats">${h(s.plaats.naam)}</button> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weer van Open-Meteo</a>${oud ? ` · van ${new Date(s.data.op).toLocaleString('nl-BE', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}</p>`,
     `<p class="graden">${nu ? `${h(s.data.nu)}°<small> nu</small>` : `${h(w.max)}°`}</p><p class="klein"><b>${t}</b><br>${h(w.min)}° tot ${h(w.max)}°<br>${h(w.regen)}% kans op regen<br>wind ${h(w.wind)} km/u</p>`];
@@ -105,7 +105,7 @@ scherm.addEventListener('click', e => { const d = e.target.closest('summary') &&
 export function toonVandaag() {
   if (!V.vast || V.dag < dagPlus(vandaag(), -6)) V.dag = vandaag();
   const [html, best] = stylist(), naam = mij().naam;
-  scherm.innerHTML = `<header class="kop"><div><h1>${V.dag === vandaag() ? naam ? `Dag ${h(naam)}!` : 'Vandaag' : h(hoofd(fmt(V.dag, { weekday: 'long' })))}</h1><p class="mut">${h(fmt(V.dag, { weekday: V.dag === vandaag() ? 'long' : undefined, day: 'numeric', month: 'long' }))}</p></div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>${strook()}${held(best)}${V.dag === vandaag() ? weekRij() : ''}${html}`;
+  scherm.innerHTML = `<header class="kop"><div><h1>${V.dag === vandaag() ? naam ? `Dag ${h(naam)}!` : 'Vandaag' : h(hoofd(fmt(V.dag, { weekday: 'long' })))}</h1><p class="mut">${h(fmt(V.dag, { weekday: V.dag === vandaag() ? 'long' : undefined, day: 'numeric', month: 'long' }))}</p></div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>${strook()}${held(best)}${V.dag === vandaag() ? weekRij() : ''}${items().length ? html : leegeKast('Welkom in je kast', 'Voeg eerst een paar kledingstukken toe. Met een bovenstuk, een broek of rok en schoenen stel ik meteen je eerste outfit voor.', '')}`;
   beelden(scherm); ververs();
 }
 /* een outfit laten passen op het podium */
@@ -132,9 +132,9 @@ function toonPlaats() {
 }
 let gevonden = [];
 export async function zoekPlaatsen(n) {
-  if (n.trim().length < 2) return; $('#plaatsen').innerHTML = '<p class="mut">Zoeken…</p>';
-  try { gevonden = await zoekPlaats(n.trim()); } catch { gevonden = []; if ($('#plaatsen')) $('#plaatsen').innerHTML = '<p class="fout">Zoeken lukte niet. Heb je internet?</p>'; return; }
-  if ($('#plaatsen')) $('#plaatsen').innerHTML = gevonden.length ? gevonden.map((p, i) => `<button class="regel" data-act="plaats-kies" data-v="${i}"><span><b>${h(p.naam)}</b><small>${h(p.uitleg)}</small></span></button>`).join('') : '<p class="mut">Niets gevonden.</p>';
+  if (n.trim().length < 2) return; $('#plaatsen').innerHTML = '<p class="mut laadregel"><i class="draaier" aria-hidden="true"></i>Zoeken…</p>';
+  try { gevonden = await zoekPlaats(n.trim()); } catch { gevonden = []; if ($('#plaatsen')) $('#plaatsen').innerHTML = `<p class="fout">${navigator.onLine === false ? 'Je hebt nu geen internet.' : 'Zoeken lukte niet.'} De rest van de app werkt gewoon verder.</p><button class="knop" data-act="plaats-weer">Opnieuw zoeken</button>`; return; }
+  if ($('#plaatsen')) $('#plaatsen').innerHTML = gevonden.length ? gevonden.map((p, i) => `<button class="regel" data-act="plaats-kies" data-v="${i}"><span><b>${h(p.naam)}</b><small>${h(p.uitleg)}</small></span></button>`).join('') : `<p class="mut">Ik vind geen “${h(n.trim())}”. Kijk de spelling na of kies een grotere gemeente in de buurt.</p>`;
 }
 
 /* ---------- Stijlprofiel ---------- */
@@ -160,8 +160,14 @@ export const acties = {
   gel: d => { V.gel = V.gel === d.v ? '' : d.v; if (V.vraag) V.vraag.gelegenheid = undefined; V.gezien = []; app.toon(); },
   regel: d => { V.regel = (V.vraag && V.vraag.regel || V.regel) === d.v ? '' : d.v; if (V.vraag) V.vraag.regel = undefined; V.gezien = []; app.toon(); }, shop: () => { V.shop++; const y = scrollY; app.toon(); scrollTo(0, y); },
   'vraag-weg': () => vraagStylist(''), anders: () => { V.zaad++; V.gezien.push(...(V.laatst || [])); app.toon(); },
+  'plaats-weer': () => zoekPlaatsen($('#plaatsnaam').value),
   'plaats-kies': d => zetPlaats(gevonden[+d.v]),
-  hier: () => new Promise(r => { if (!navigator.geolocation) { toast('Je toestel geeft geen locatie door. Zoek je gemeente.'); return r(); } toast('Locatie zoeken…', null, null, 15000); navigator.geolocation.getCurrentPosition(p => r(veilig(zetPlaats)({ naam: 'Mijn omgeving', lat: rond(p.coords.latitude), lon: rond(p.coords.longitude) })), () => { toast('Locatie niet beschikbaar. Zoek je gemeente.'); r(); }, { timeout: 12000, maximumAge: 36e5 }); }),
+  hier: async () => {
+    if (!navigator.geolocation) return toast('Je toestel geeft geen locatie door. Zoek je gemeente.');
+    const p = await wacht('Locatie zoeken…', new Promise(r => navigator.geolocation.getCurrentPosition(r, e => r({ fout: e.code }), { timeout: 12000, maximumAge: 36e5 })));
+    if (p.fout) return toast(p.fout === 1 ? 'Je locatie staat uit voor deze app. Typ hierboven je gemeente, dat werkt even goed.' : 'Ik vind je locatie nu niet. Typ hierboven je gemeente.', null, null, 5000);
+    return zetPlaats({ naam: 'Mijn omgeving', lat: rond(p.coords.latitude), lon: rond(p.coords.longitude) });
+  },
   'p-chip': async d => {
     const p = profiel(), { g, v } = d;
     if (g === 'kleurtype') p.kleurtype = p.kleurtype === v ? '' : v; else if (g === 'geenHakken') p.geenHakken = !p.geenHakken;

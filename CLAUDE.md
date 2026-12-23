@@ -118,3 +118,9 @@ Bewust anders dan de richtlijnen:
 - De stylist spreekt in de ik-vorm. Dat is haar stem.
 - Filters en zoektekst staan niet in het adres: ze gelden enkel voor even.
 - Geen `translate="no"`, preconnect of video: één taal, geen andere servers voor beelden, geen video.
+
+## Laden, fouten en lege schermen
+- Duurt iets mogelijk langer dan een kwartseconde: `wacht('Foto openen…', belofte)`. Knoppen met `data-act` krijgen vanzelf een draaier.
+- Toon nooit `e.message` rechtstreeks: altijd `foutTekst(e)`. Eigen fouten zijn `new Error('Hele Nederlandse zin.')` en zeggen wat je kan doen.
+- Elk leeg scherm zegt wat er komt en heeft één knop vooruit. Is de hele kast leeg: `leegeKast(titel, uitleg)`.
+- Alles moet passen op 320 px en met letters op 150%, ook in vensters.

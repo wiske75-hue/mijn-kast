@@ -19,7 +19,7 @@ import { acties as aStapel } from './stapel.js';
 import { tafereel, tril, kanTrillen } from './plezier.js';
 import { inzichten, zetBalk, kleurenVan, acties as aInzicht } from './inzicht-scherm.js';
 import { wisselLook, metWeer, acties as aLooks } from './looks.js';
-import { app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, openVanuit, isBewaard } from './hulp.js';
+import { wacht, knopBezig, foutTekst, app, $, blad, scherm, h, hoofd, nieuwId, ic, vandaag, datum, euro, leesPrijs, toast, vraag, veilig, items, gedragen, telDagen, keer, laatst, langNiet, draagtVandaag, kostPerKeer, urls, beelden, beeld, open, dicht, openVanuit, isBewaard } from './hulp.js';
 
 /* ---------- Schermen ---------- */
 const TABS = { vandaag: 'Vandaag', kast: 'Kast', outfits: 'Studio', inpakken: 'Inpakken' };
@@ -55,7 +55,7 @@ function rooster() {
   const tot = items().filter(i => !i.gearchiveerd).length, deel = st.cat !== 'archief' && l.length < tot;
   $('#telling').textContent = `${l.length}${deel ? ` van ${tot}` : ''} ${(deel ? tot : l.length) === 1 ? 'stuk' : 'stuks'}${l.length > 1 ? ', ' + SORT[st.sorteer] : ''}`;
   el.innerHTML = (st.f.was === 'wasmand' && was ? `<div class="balk"><span>${was} ${was === 1 ? 'stuk' : 'stuks'} in de wasmand</span><button class="knop" data-act="gewassen">Alles is schoon</button></div>` : '')
-    + (l.length ? `<div class="rooster${klein() ? ' dicht' : ''}">${(n => l.slice(0, n).map(kaartje).join('') + (nFilters() || st.zoek || ['fav', 'archief'].includes(st.cat) ? '' : vormBalk()) + l.slice(n).map(kaartje).join(''))(klein() ? 12 : 4)}</div>` : `<div class="leeg"><h2>Niets gevonden</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Je archief is leeg.' : 'Probeer een ander zoekwoord of minder filters.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
+    + (l.length ? `<div class="rooster${klein() ? ' dicht' : ''}">${(n => l.slice(0, n).map(kaartje).join('') + (nFilters() || st.zoek || ['fav', 'archief'].includes(st.cat) ? '' : vormBalk()) + l.slice(n).map(kaartje).join(''))(klein() ? 12 : 4)}</div>` : `<div class="leeg"><h2>${st.zoek || nFilters() ? 'Niets gevonden' : st.cat === 'fav' ? 'Nog geen favorieten' : st.cat === 'archief' ? 'Je archief is leeg' : 'Hier hangt nog niets'}</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Stukken die je archiveert, vind je hier terug.' : st.zoek || nFilters() ? 'Probeer een ander zoekwoord of minder filters.' : 'Voeg een stuk toe met de plusknop.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
   beelden(el);
 }
 /* wat er nu aan filters staat, elk met één tik weg; enkel een getal zegt niet waarom je iets niet ziet */
@@ -68,7 +68,7 @@ function toonKast() {
   const n = items().filter(i => !i.gearchiveerd).length;
   const bk = S.settings.app || {}, oud = n >= 5 && (!bk.backup || Date.now() - bk.backup > 14 * 864e5);
   const kop = items().length ? profielKop(st.deel, n, oud) : `<header class="kop"><div><h1>Mijn kast</h1><p class="mut">Je digitale garderobe</p></div><button class="rond" data-act="instellingen" aria-label="Instellingen en back-up">${ic('tandwiel')}</button></header>`;
-  if (!items().length) { scherm.innerHTML = kop + `<section class="leeg">${tafereel('rek')}<h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
+  if (!items().length) { scherm.innerHTML = kop + `<section class="leeg">${tafereel('rek')}<h2>Vul je kast</h2><p class="mut">Kies meteen meerdere foto’s. De app haalt de achtergrond weg en herkent de kleur, jij duidt aan wat het is.</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><button class="knop" data-act="terug">Back-up terugzetten</button><p class="mut klein">Tip: leg elk stuk plat op een effen ondergrond en zorg dat het volledig in beeld is.</p></section>`; return; }
   if (['looks', 'selfies', 'boeken'].includes(st.deel)) { scherm.innerHTML = kop + deelHtml(st.deel); beelden(scherm); return; }
   if (st.deel === 'inzichten') { scherm.innerHTML = kop + `<h2 class="deelkop">Kast-Inzichten</h2><div class="inzichten">${inzichten()}</div>`; beelden(scherm); return; }
   scherm.innerHTML = kop + `<div class="zoek"><label>${ic('zoek')}<input id="zoek" name="zoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek op naam, merk of kleur…" aria-label="Zoeken in je kast" value="${h(st.zoek)}"></label><button class="rond" data-act="filters" aria-label="Filteren en sorteren">${ic('filter')}${nFilters() ? `<span class="stip">${nFilters()}</span>` : ''}</button></div>
@@ -179,7 +179,7 @@ function tekenFoto() {
 }
 async function nieuweFoto(blob, knip = true) {
   const f = F; if (!f) return; f.vuil = true;
-  try { f.bron = await openFoto(blob); } catch (e) { toast(e.message); return; }
+  try { f.bron = await wacht('Foto openen…', openFoto(blob)); } catch (e) { toast(foutTekst(e)); return; }
   if (F !== f) return;
   f.knip = null; f.geknipt = false; f.stand = { zoom: 1, x: 0, y: 0 };
   if (knip) await knipForm(true); else tekenForm();
@@ -187,7 +187,7 @@ async function nieuweFoto(blob, knip = true) {
 async function knipForm(stel) {
   const f = F; if (!f.knip) {
     f.bezig = 'Achtergrond weghalen…'; tekenForm();
-    try { f.knip = await knipUit(f.bron); } catch (e) { if (F === f) toast(e.message, null, null, 5000); }
+    try { f.knip = await knipUit(f.bron); } catch (e) { if (F === f) toast(foutTekst(e), null, null, 5000); }
     if (F !== f) return; f.bezig = '';
   }
   f.geknipt = !!f.knip; f.stand = { zoom: 1, x: 0, y: 0 };
@@ -291,16 +291,16 @@ async function instellingen() {
 }
 let bkBezig = false;
 async function backup() {
-  if (bkBezig) return; bkBezig = true; toast('Back-up wordt gemaakt…', null, null, 60000);
+  if (bkBezig) return; bkBezig = true;
   try {
-    const z = await maakBackup(), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `mijn-kast-${vandaag()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    const z = await wacht('Back-up maken…', maakBackup()), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `mijn-kast-${vandaag()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     await put('settings', 'app', { ...(S.settings.app || {}), backup: Date.now() }); try { toon(); } catch (e) { noodscherm(e); } toast('Back-up gemaakt. Kijk even of hij bij je downloads staat.', null, null, 5000);
   } finally { bkBezig = false; }
 }
 async function terugzetten(bestand) {
-  const b = await leesBackup(bestand), n = items().length;
+  const b = await wacht('Back-up nakijken…', leesBackup(bestand)), n = items().length;
   open('Back-up terugzetten', `<p>Deze back-up${b.gemaakt && !isNaN(Date.parse(b.gemaakt)) ? ` van ${datum(vandaag(new Date(b.gemaakt)))}` : ''} bevat <b>${b.aantal}</b> kledingstukken.</p>${b.weg ? `<p>${b.weg === 1 ? 'Eén onderdeel is beschadigd en wordt' : `${b.weg} onderdelen zijn beschadigd en worden`} overgeslagen.</p>` : ''}<button class="knop hoofd" id="bk1">${n ? 'Samenvoegen met mijn kast' : 'Terugzetten'}</button>${n ? '<p class="mut klein">Bij dubbels blijft de laatst gewijzigde versie over.</p><button class="knop rood" id="bk2">Alles vervangen</button>' : ''}`);
-  const doe = v => veilig(async () => { if (v && !await vraag('Alles vervangen?', `De ${n} kledingstukken die nu in je kast hangen, verdwijnen. Dit kan je niet ongedaan maken.`, 'Vervangen')) return; await zetTerug(b.docs, b.fotos, v); urls.forEach(u => URL.revokeObjectURL(u.url)); urls.clear(); blijvend(); toon(); await dicht(true); toast('Je back-up is teruggezet'); });
+  const doe = v => veilig(async () => { if (v && !await vraag('Alles vervangen?', `De ${n} kledingstukken die nu in je kast hangen, verdwijnen. Dit kan je niet ongedaan maken.`, 'Vervangen')) return; await wacht('Back-up terugzetten…', zetTerug(b.docs, b.fotos, v)); urls.forEach(u => URL.revokeObjectURL(u.url)); urls.clear(); blijvend(); toon(); await dicht(true); toast('Je back-up is teruggezet'); });
   $('#bk1').onclick = doe(false); if ($('#bk2')) $('#bk2').onclick = doe(true);
 }
 
@@ -357,7 +357,10 @@ const A = {
 async function doorzichtig(blob) { const b = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); b.close(); return c; }
 
 $('.naarinhoud').onclick = e => { e.preventDefault(); scherm.focus(); };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) veilig(f)(b.dataset, b); });
+let open1 = false;
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) knopBezig(b, veilig(f)(b.dataset, b)); });
+/* iets wat nergens opgevangen werd: toch melden, in gewone taal */
+addEventListener('unhandledrejection', e => { console.error(e.reason); if (open1) toast(foutTekst(e.reason), 'Oké', () => {}, 8000); });
 document.addEventListener('submit', e => { e.preventDefault(); const id = e.target.id; if (id === 'form') veilig(bewaarForm)(); else if (id === 'vraagform') { $('#svraag').blur(); vraagStylist($('#svraag').value); } else if (id === 'reisform') veilig(bewaarReis)(); else if (id === 'pakform') veilig(pakSubmit)(); else if (id === 'plaatsform') veilig(zoekPlaatsen)($('#plaatsnaam').value); });
 /* wie halverwege de kast zoekt, ziet meteen het eerste resultaat */
 function naarBegin() { const e = $('.telrij', scherm), z = $('.zoek', scherm); if (e && z) { const y = e.getBoundingClientRect().top - z.getBoundingClientRect().bottom; if (y < 0) scrollBy(0, y); } }
@@ -401,7 +404,7 @@ bijWijziging(veilig(async () => { await laad(); toon(); }));
 function noodscherm(e) {
   console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Een deel van je kast gaat niet open</h2><p class="mut">Er is niets gewist. Heb je een back-up? Zet die dan terug.</p><button class="knop hoofd" data-act="terug">Back-up terugzetten</button><button class="knop" data-act="backup">Back-up maken</button><button class="knop" data-act="herlaad">Opnieuw proberen</button></section>';
 }
-let open1 = false;
+
 try { await laad(); open1 = true; } catch (e) { console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Je kast gaat niet open</h2><p class="mut">De browser geeft geen toegang tot de opslag. Gebruik je een privévenster? Open de app dan in een gewoon venster.</p></section>'; }
 if (open1) try { if (location.hash) leesAdres(); toon(); stil = false; ruimFotosOp().catch(() => {}); veilig(gedeeld)(); } catch (e) { stil = false; noodscherm(e); }
 

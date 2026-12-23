@@ -18,6 +18,7 @@ Een persoonlijke digitale garderobe als web-app (PWA), voor Android en desktop. 
 - **Mijn Kast:** tot 40 foto's tegelijk, achtergrond verwijderen, kleurherkenning, zoeken, filters, wasmand, archief en kost per keer.
 - **Stijlquiz en Mijn stijlprofiel:** negen korte vragen over huid, haar, ogen, ondertoon, lengte, lichaamsbouw, verhouding en wat je graag laat zien. Daaruit volgen een van de vier seizoenspaletten en een persoonlijke stijlwijzer, en de stylist houdt er bij elke outfit rekening mee. Een foto invullen kan, ze wordt niet bewaard.
 - **Halslijn, taille en pasvorm:** aan te duiden met tekeningetjes, in het formulier of in een snelle ronde langs al je stukken. De stylist gebruikt ze voor je figuur, voor tips over kettingen en instoppen, en houdt blote stukken weg van werk en kou.
+- **Laden, fouten en lege schermen:** `wacht()` toont een draaier als iets langer dan een kwartseconde duurt, `foutTekst()` maakt van elke fout een gewone zin, en `leegeKast()` toont op elk leeg scherm de weg vooruit.
 - **Stylingtechnieken:** kleurkolom, het derde stuk, één blikvanger, ton-sur-ton en kleurensandwich, elk uit te proberen met je eigen kleren.
 - **Wat ontbreekt er nog?** Gelegenheden en seizoenen waarvoor je nog niets hebt, en stukken die met veel uit je kast combineren, met de beste kleuren voor jou en alle andere erbij.
 - **Kast-Inzichten:** kleurbubbels, stijlbalans, beste investeringen en kandidaten voor Vinted of de Kringwinkel.

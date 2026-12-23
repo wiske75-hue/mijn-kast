@@ -4,7 +4,7 @@ import { SOORTEN } from './stylist.js';
 import { openFoto, maakInspo, kleurenVanInspo, kleurOp, punten, achtergrond } from './foto.js';
 import { masker } from './knip.js';
 import { match, omschrijf, leesLook, GROEPEN, groepVan, soortGroep } from './inspo.js';
-import { $, h, hoofd, ic, nieuwId, scherm, items, beeld, beelden, fotoUrl, toast, veilig, app, vandaag } from './hulp.js';
+import { wacht, $, h, hoofd, ic, nieuwId, scherm, items, beeld, beelden, fotoUrl, toast, veilig, app, vandaag } from './hulp.js';
 import { lookVan } from './looks.js';
 import { pop, metTint } from './minijij.js';
 import { tafereel, tril } from './plezier.js';
@@ -44,7 +44,7 @@ async function zoekStukken(id) {
 export async function nieuweInspo(bestand) {
   if (I.bezig) return; I.bezig = true;
   try {
-    const c = await openFoto(bestand), f = await maakInspo('insp-' + nieuwId(), c), d = { id: nieuwId(), fotoId: f.id, kleuren: kleurenVanInspo(c), stukken: [], gemaakt: vandaag() };
+    const c = await wacht('Foto openen…', openFoto(bestand)), f = await maakInspo('insp-' + nieuwId(), c), d = { id: nieuwId(), fotoId: f.id, kleuren: kleurenVanInspo(c), stukken: [], gemaakt: vandaag() };
     await put('inspo', d.id, d, f); I.id = d.id; I.actief = -1; I.doek = { id: f.id, c }; app.toon(); scrollTo(0, 0);
     zoekStukken(d.id);
   } finally { I.bezig = false; }

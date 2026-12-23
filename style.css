@@ -431,3 +431,12 @@ select option{background:var(--kaart);color:var(--ink)}
 .vormstuk{display:flex;align-items:center;gap:16px}.vormstuk .beeld{width:112px;flex:none;border-radius:16px}.vormstuk>div{display:grid;gap:4px;min-width:0}
 .vormbalk{display:flex;align-items:center;border-radius:16px;background:var(--boter);grid-column:1/-1}.rooster:has(.vormbalk){grid-auto-flow:dense}.vormbalk button{min-height:44px;padding:0 16px;text-align:left;font-size:.875rem;font-weight:600}.vormbalk button:first-child{flex:1;min-width:0}.vormbalk .mut{color:inherit;font-weight:400}.vormbalk .later{width:44px;padding:0;display:grid;place-items:center;flex:none}.vormbalk svg{width:20px;height:20px}
 @media(min-width:380px){.vormen.veel{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Bezig: één draaier voor de hele app */
+.draaier{display:inline-block;flex:none;width:20px;height:20px;border-radius:50%;border:3px solid color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor;animation:draai .7s linear infinite}
+.laadregel{display:flex;align-items:center;gap:8px}
+.openen{min-height:70dvh;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;animation:op .2s .4s both}.openen .draaier{width:32px;height:32px;color:var(--acc)}.openen p{max-width:32ch;animation:op .3s 6s both}
+.wacht{pointer-events:none;opacity:.75}.knop.wacht::after,.regel.wacht::after{content:"";flex:none;width:16px;height:16px;margin-left:8px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:draai .7s linear infinite}
+/* grote letters en smalle schermen: lange keuzes breken af in plaats van uit beeld te schuiven */
+.blad fieldset,.blad .veld{min-width:0}.blad .chips:not(.veeg){max-width:100%}.blad .chips:not(.veeg)>.chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}.blad h2,.feiten p{overflow-wrap:anywhere;min-width:0}.cijfers{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr))}.cijfers>div{min-width:0}
+.pil:empty{display:none}
+@media(max-width:340px){.cijfers b{font-size:1.125rem}}

@@ -1,6 +1,6 @@
 /* Klein plezier: trillen met betekenis, het rondje na het kiezen, poseren en de tafereeltjes op lege schermen. Niets hiervan houdt je op. */
 import { S } from './store.js';
-import { $, scherm } from './hulp.js';
+import { $, scherm, ic } from './hulp.js';
 import { pop } from './minijij.js';
 
 export const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches || !!(S.settings.app || {}).rustig;
@@ -40,3 +40,5 @@ const REK = `<svg viewBox="0 0 300 230" aria-hidden="true"><path d="M112 34H290M
 const KOFFER = `<svg viewBox="0 0 300 230" aria-hidden="true"><path d="M128 136q0-16 22-16t22 16" fill="none" ${L}/><rect x="62" y="136" width="176" height="84" rx="22" fill="var(--knop)" ${L}/><path d="M96 137V219M204 137V219" stroke="#fff" opacity=".45" stroke-width="7"/><path d="M80 150q4-6 14-6h70" stroke="#fff" opacity=".55" stroke-width="6" stroke-linecap="round" fill="none"/><rect x="136" y="164" width="28" height="18" rx="7" fill="var(--boter)" ${L}/></svg>`;
 const LIJST = `<svg viewBox="0 0 300 230" aria-hidden="true"><rect x="98" y="122" width="104" height="84" rx="16" fill="#fff" ${L}/><rect x="109" y="132" width="82" height="54" rx="9" fill="var(--boter)"/><path d="M109 178l22-22 16 14 14-12 30 28z" fill="var(--pist)"/><circle cx="173" cy="146" r="7" fill="var(--knop)"/><circle cx="98" cy="166" r="9" fill="var(--hand,#ffd9bd)" ${L}/><circle cx="202" cy="166" r="9" fill="var(--hand,#ffd9bd)" ${L}/></svg>`;
 export const tafereel = s => `<div class="tafereel t3-${s}" aria-hidden="true">${s === 'rek' ? REK : ''}${pop([], {})}${s === 'koffer' ? KOFFER : s === 'lijst' ? LIJST : ''}</div>`;
+/* de kast is nog leeg: overal dezelfde twee wegen vooruit */
+export const leegeKast = (titel, uitleg, beeld = 'rek') => `<section class="leeg">${beeld ? tafereel(beeld) : ''}<h2>${titel}</h2><p class="mut">${uitleg}</p><button class="knop hoofd" data-act="nieuw">${ic('plus')}Kledingstukken toevoegen</button><button class="knop" data-act="terug">Back-up terugzetten</button></section>`;

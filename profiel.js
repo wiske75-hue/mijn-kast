@@ -2,7 +2,7 @@
 import { S, put, del } from './store.js';
 import { openFoto, maakInspo } from './foto.js';
 import { jaren, jaarOverzicht, voortgang } from './jaar.js';
-import { $, h, hoofd, ic, nieuwId, items, beeld, fotoUrl, toast, veilig, open, dicht, blad, app, vandaag, dagNr, datum, chipje } from './hulp.js';
+import { wacht, $, h, hoofd, ic, nieuwId, items, beeld, fotoUrl, toast, veilig, open, dicht, blad, app, vandaag, dagNr, datum, chipje } from './hulp.js';
 import { lookKaart } from './looks.js';
 import { tafereel, rustig } from './plezier.js';
 import { boekKnop } from './stickerboek.js';
@@ -68,9 +68,9 @@ function selfieVraag(dag) {
 }
 let bezig = false;
 export async function nieuweSelfie(bestand) {
-  if (bezig) return; bezig = true; const dag = sDag || vandaag(); toast('Selfie bewaren…', null, null, 15000);
+  if (bezig) return; bezig = true; const dag = sDag || vandaag();
   try {
-    const c = await openFoto(bestand), f = await maakInspo('self-' + nieuwId(), c), l = (S.dagen[dag] || {}).outfits || [], o = l.filter(o => o.gedragen).at(-1) || l.at(-1);
+    const c = await wacht('Selfie bewaren…', openFoto(bestand)), f = await maakInspo('self-' + nieuwId(), c), l = (S.dagen[dag] || {}).outfits || [], o = l.filter(o => o.gedragen).at(-1) || l.at(-1);
     const id = nieuwId(); await put('selfies', id, { id, dag, fotoId: f.id, itemIds: o ? [...o.itemIds] : [], gemaakt: vandaag() }, f);
   } finally { bezig = false; }
   if (blad.open) await dicht(true); app.toon(); toast(dag === vandaag() ? 'Mooi! Je selfie is bewaard' : `Selfie bewaard bij ${datum(dag)}`);
