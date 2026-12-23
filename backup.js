@@ -1,5 +1,6 @@
 /* Back-up als gewone zip: gegevens.json + map fotos/. Foto's zijn al gecomprimeerd en worden enkel opgeslagen. */
 import { KINDS, MET_FOTO, alleDocs, fotoIds, foto } from './store.js';
+import { schoon } from './vorm.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
 export const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -59,8 +60,14 @@ export async function leesBackup(blob) {
   try { g = JSON.parse(dec.decode(z.get('gegevens.json'))); } catch { g = null; }
   if (!g || g.app !== 'mijn-kast' || !Array.isArray(g.docs)) throw new Error('Dit is geen back-up van Mijn Kast.');
   if (g.versie > 1) throw new Error('Deze back-up komt uit een nieuwere versie van de app. Werk de app eerst bij.');
-  const docs = g.docs.filter(d => d && KINDS.includes(d.kind) && typeof d.id === 'string' && Number.isFinite(d.m) && (d.del || d.data && typeof d.data === 'object'));
+  /* alles wat binnenkomt eerst nakijken; een tijd in de toekomst zou later altijd winnen bij het samenvoegen */
+  const nu = Date.now(), docs = g.docs.flatMap(d => {
+    if (!d || !KINDS.includes(d.kind) || typeof d.id !== 'string' || !Number.isFinite(d.m)) return [];
+    const data = d.del ? null : schoon(d.kind, d.id, d.data); if (!d.del && !data) return [];
+    return [{ kind: d.kind, id: d.id, data, m: Math.min(d.m, nu), ...(d.del ? { del: true } : {}) }];
+  }), weg = g.docs.length - docs.length;
+  if (weg && !docs.some(d => !d.del)) throw new Error('Deze back-up is beschadigd: er zit niets bruikbaars in. Je kast blijft zoals ze is.');
   const blobVan = n => z.has(n) ? new Blob([z.get(n)], { type: n.endsWith('.jpg') ? 'image/jpeg' : n.endsWith('.png') ? 'image/png' : 'image/webp' }) : null;
-  const fotos = (g.fotos || []).map(f => ({ id: f.id, groot: blobVan(f.groot), klein: blobVan(f.klein), uitgeknipt: !!f.uitgeknipt })).filter(f => typeof f.id === 'string' && f.groot && f.klein);
-  return { docs, fotos, gemaakt: g.gemaakt, aantal: docs.filter(d => d.kind === 'items' && !d.del).length };
+  const fotos = (Array.isArray(g.fotos) ? g.fotos : []).filter(f => f && [f.id, f.groot, f.klein].every(x => typeof x === 'string')).map(f => ({ id: f.id, groot: blobVan(f.groot), klein: blobVan(f.klein), uitgeknipt: !!f.uitgeknipt })).filter(f => f.groot && f.klein);
+  return { docs, fotos, weg, gemaakt: typeof g.gemaakt === 'string' ? g.gemaakt : '', aantal: docs.filter(d => d.kind === 'items' && !d.del).length };
 }

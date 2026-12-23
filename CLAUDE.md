@@ -13,6 +13,7 @@ Zo zit het hier in elkaar:
 - **Verwijderen:** meteen doen, met "Ongedaan maken" in de melding.
 - **Beweging:** `rustig()` uit `plezier.js` volgt het toestel én de knop in Instellingen.
 - **Hoeken:** `--in` van de kaart waar iets in zit. **Kleuren:** OKLCH-tint 5 (rood), 50 (nude) of 132 (pistache).
+- **Gegevens van buiten vertrouwen we nooit:** back-up en opslag gaan door `schoon()` in `vorm.js`. Nieuw veld? Zet het daar bij. Beschadigde stukken slaan we over, we wissen ze niet, ook hun foto niet. Opgeslagen waarden gaan altijd door `h()`, ook getallen.
 - **Uitgave:** verhoog `VERSIE` in `sw.js` en zet nieuwe bestanden in `BESTANDEN`.
 
 ## Wat we van sterke ontwerpen overnemen

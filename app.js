@@ -294,12 +294,12 @@ async function backup() {
   if (bkBezig) return; bkBezig = true; toast('Back-up wordt gemaakt…', null, null, 60000);
   try {
     const z = await maakBackup(), a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `mijn-kast-${vandaag()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    await put('settings', 'app', { ...(S.settings.app || {}), backup: Date.now() }); toon(); toast('Back-up gemaakt. Kijk even of hij bij je downloads staat.', null, null, 5000);
+    await put('settings', 'app', { ...(S.settings.app || {}), backup: Date.now() }); try { toon(); } catch (e) { noodscherm(e); } toast('Back-up gemaakt. Kijk even of hij bij je downloads staat.', null, null, 5000);
   } finally { bkBezig = false; }
 }
 async function terugzetten(bestand) {
   const b = await leesBackup(bestand), n = items().length;
-  open('Back-up terugzetten', `<p>Deze back-up${b.gemaakt && !isNaN(Date.parse(b.gemaakt)) ? ` van ${datum(vandaag(new Date(b.gemaakt)))}` : ''} bevat <b>${b.aantal}</b> kledingstukken.</p><button class="knop hoofd" id="bk1">${n ? 'Samenvoegen met mijn kast' : 'Terugzetten'}</button>${n ? '<p class="mut klein">Bij dubbels blijft de laatst gewijzigde versie over.</p><button class="knop rood" id="bk2">Alles vervangen</button>' : ''}`);
+  open('Back-up terugzetten', `<p>Deze back-up${b.gemaakt && !isNaN(Date.parse(b.gemaakt)) ? ` van ${datum(vandaag(new Date(b.gemaakt)))}` : ''} bevat <b>${b.aantal}</b> kledingstukken.</p>${b.weg ? `<p>${b.weg === 1 ? 'Eén onderdeel is beschadigd en wordt' : `${b.weg} onderdelen zijn beschadigd en worden`} overgeslagen.</p>` : ''}<button class="knop hoofd" id="bk1">${n ? 'Samenvoegen met mijn kast' : 'Terugzetten'}</button>${n ? '<p class="mut klein">Bij dubbels blijft de laatst gewijzigde versie over.</p><button class="knop rood" id="bk2">Alles vervangen</button>' : ''}`);
   const doe = v => veilig(async () => { if (v && !await vraag('Alles vervangen?', `De ${n} kledingstukken die nu in je kast hangen, verdwijnen. Dit kan je niet ongedaan maken.`, 'Vervangen')) return; await zetTerug(b.docs, b.fotos, v); urls.forEach(u => URL.revokeObjectURL(u.url)); urls.clear(); blijvend(); toon(); await dicht(true); toast('Je back-up is teruggezet'); });
   $('#bk1').onclick = doe(false); if ($('#bk2')) $('#bk2').onclick = doe(true);
 }
@@ -314,6 +314,7 @@ const gekozen = l => { if (l.length === 1) formulier(null, l[0]); else { if (l.l
 /* ---------- Acties ---------- */
 const wijzig = async (id, w) => put('items', id, { ...S.items[id], ...w });
 const A = {
+  herlaad: () => location.reload(),
   dichtheid: async (d, b) => { const aan = !klein(); await put('settings', 'app', { ...(S.settings.app || {}), klein: aan }); b.setAttribute('aria-pressed', aan); b.innerHTML = ic(aan ? 'vakken2' : 'vakken3'); tril('tik'); rooster(); naarBegin(); },
   'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-checked', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-checked', aan); tril('vast'); },
@@ -396,8 +397,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 addEventListener('resize', () => { if (tab === 'outfits' && innerWidth !== breedte && !blad.open) toon(); breedte = innerWidth; });
 let breedte = innerWidth;
 bijWijziging(veilig(async () => { await laad(); toon(); }));
-try { await laad(); if (location.hash) leesAdres(); toon(); stil = false; ruimFotosOp().catch(() => {}); veilig(gedeeld)(); }
-catch (e) { console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Je kast gaat niet open</h2><p class="mut">De browser geeft geen toegang tot de opslag. Gebruik je een privévenster? Open de app dan in een gewoon venster.</p></section>'; }
+/* loopt het tonen vast, dan blijven je gegevens staan en kan je altijd nog een back-up maken of terugzetten */
+function noodscherm(e) {
+  console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Een deel van je kast gaat niet open</h2><p class="mut">Er is niets gewist. Heb je een back-up? Zet die dan terug.</p><button class="knop hoofd" data-act="terug">Back-up terugzetten</button><button class="knop" data-act="backup">Back-up maken</button><button class="knop" data-act="herlaad">Opnieuw proberen</button></section>';
+}
+let open1 = false;
+try { await laad(); open1 = true; } catch (e) { console.error(e); scherm.innerHTML = '<section class="leeg"><h2>Je kast gaat niet open</h2><p class="mut">De browser geeft geen toegang tot de opslag. Gebruik je een privévenster? Open de app dan in een gewoon venster.</p></section>'; }
+if (open1) try { if (location.hash) leesAdres(); toon(); stil = false; ruimFotosOp().catch(() => {}); veilig(gedeeld)(); } catch (e) { stil = false; noodscherm(e); }
 
 if ('serviceWorker' in navigator) {
   let herlaad = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (herlaad) location.reload(); });

@@ -2,6 +2,7 @@
    docs  = kledingstukken, dagen, looks, reizen, capsules (3-3-3), verdiende stickers, instellingen, gemeten kleuren per foto (tinten): {kind, id, data, m, del}
    fotos = {id, groot, klein, uitgeknipt}
    m (laatst gewijzigd) en del (verwijderd) zijn er voor het samenvoegen van back-ups en, later, synchronisatie. */
+import { schoon } from './vorm.js';
 export const KINDS = ['items', 'dagen', 'looks', 'reizen', 'meningen', 'settings', 'tinten', 'inspo', 'selfies', 'boeken', 'capsules', 'stickers'];
 /* soorten die een eigen foto hebben: enkel die foto's blijven bewaard en gaan mee in de back-up */
 export const MET_FOTO = ['items', 'inspo', 'selfies'];
@@ -23,7 +24,8 @@ const tx = (stores, mode, fn) => open().then(db => new Promise((res, rej) => {
 export async function laad() {
   const alles = await tx(['docs'], 'readonly', t => t.objectStore('docs').getAll());
   KINDS.forEach(k => { S[k] = {}; });
-  for (const d of alles) if (!d.del && S[d.kind]) S[d.kind][d.id] = d.data;
+  /* enkel in het geheugen: op het toestel wordt niets gewist, ook niet wat we hier overslaan */
+  for (const d of alles) if (!d.del && S[d.kind]) { const data = schoon(d.kind, d.id, d.data); if (data) S[d.kind][d.id] = data; }
 }
 
 const kanaal = 'BroadcastChannel' in globalThis ? new BroadcastChannel('mijnkast') : null;
@@ -50,7 +52,8 @@ export const alleDocs = () => tx(['docs'], 'readonly', t => t.objectStore('docs'
 export const fotoIds = () => tx(['fotos'], 'readonly', t => t.objectStore('fotos').getAllKeys());
 /* foto's van verwijderde stukken pas bij de volgende start opruimen, zodat "ongedaan maken" altijd kan */
 export async function ruimFotosOp() {
-  const nodig = new Set(MET_FOTO.flatMap(k => Object.values(S[k])).map(i => i.fotoId)), weg = (await fotoIds()).filter(id => !nodig.has(id));
+  /* kijk naar alles wat bewaard is, ook naar beschadigde stukken die we niet tonen: hun foto blijft */
+  const nodig = new Set((await alleDocs()).filter(d => !d.del && MET_FOTO.includes(d.kind) && d.data).map(d => d.data.fotoId)), weg = (await fotoIds()).filter(id => !nodig.has(id));
   if (weg.length) await tx(['fotos'], 'readwrite', t => { weg.forEach(id => t.objectStore('fotos').delete(id)); });
 }
 /* Alles in één transactie: mislukt er iets, dan blijft je kast zoals ze was. */
