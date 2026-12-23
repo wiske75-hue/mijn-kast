@@ -83,7 +83,8 @@ Voeg nooit zelf een jas toe aan een outfit, ook niet bij koud of nat weer: niet 
 
 `kleuradvies.js`, `figuur.js` en `gaten.js` rekenen, `advies-scherm.js` toont. De quiz en het stijlprofiel open je op Vandaag, in Kast-Inzichten en bij Mijn stijl.
 - **Over een lichaam praten we vriendelijk:** zeg wat een stuk doet ("geeft je meer taille"), nooit wat er mis is, en gebruik geen fruitnamen. Alles is over te slaan en te wissen.
-- **Figuur is een duwtje** (hoogstens 1,6 punten), geen verbod. We kennen enkel soort, pasvorm, kleur en print: beweer niets over een hals, taillehoogte of exacte lengte.
+- **Figuur is een duwtje** (hoogstens 1,6 punten), geen verbod. We kennen soort, pasvorm, kleur en print, en hals en taille enkel als ze aangeduid zijn of uit soort of naam blijken (`vormen.js`). Beweer niets over wat niet ingevuld is.
+- **Vormen altijd tekenen:** hals, taille en pasvorm toon je met `teken()`, nooit enkel als woord.
 - **Een voorstel, geen oordeel:** de ondertoon komt uit de proefjes, nooit uit de foto, want licht vervormt kleuren. Wat de foto invult, kijkt de gebruiker na.
 - **De foto wordt nooit bewaard** en verlaat het toestel niet.
 - **Alle kleuren blijven te kiezen.** Wat het best past staat eerst, de rest onder "Andere kleuren".

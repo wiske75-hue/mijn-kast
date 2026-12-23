@@ -1,5 +1,5 @@
 import { S, laad, put, putAlle, del, foto, ruimFotosOp, zetTerug, bijWijziging } from './store.js';
-import { KLEUREN, KLEUR, CATS, SOORTEN, STIJLEN, SEIZOENEN, GELEGENHEDEN, PATRONEN, PASVORMEN, MATERIALEN } from './stylist.js';
+import { KLEUREN, KLEUR, CATS, SOORTEN, STIJLEN, SEIZOENEN, GELEGENHEDEN, PATRONEN, MATERIALEN } from './stylist.js';
 import { openFoto, teken, maakFoto, hoofdkleurVan } from './foto.js';
 import { knipUit, stopKnip } from './knip.js';
 import { maakBackup, leesBackup } from './backup.js';
@@ -7,6 +7,8 @@ import { meetTinten, metTint, acties as aMij } from './minijij.js';
 import { toonVandaag, vraagStylist, pasAan, zoekPlaatsen, ververs, probeerRegel, acties as aVandaag } from './vandaag.js';
 import { nieuweInspo, acties as aInspo } from './inspo-scherm.js';
 import { lijktOpStuk } from './inspo.js';
+import { HALZEN, TAILLES, VELDEN, halsVan, tailleVan, heeftHals, heeftTaille } from './vormen.js';
+import { vormKnoppen, vormBalk, acties as aVorm } from './vorm-scherm.js';
 import { toonStudio, naarStudio, naarSlot, naarInspo, inInspo, naarBeste, inBeste, acties as aStudio } from './studio.js';
 import { acties as aBeste } from './beste.js';
 import { kleurFoto, acties as aAdvies } from './advies-scherm.js';
@@ -53,7 +55,7 @@ function rooster() {
   const tot = items().filter(i => !i.gearchiveerd).length, deel = st.cat !== 'archief' && l.length < tot;
   $('#telling').textContent = `${l.length}${deel ? ` van ${tot}` : ''} ${(deel ? tot : l.length) === 1 ? 'stuk' : 'stuks'}${l.length > 1 ? ', ' + SORT[st.sorteer] : ''}`;
   el.innerHTML = (st.f.was === 'wasmand' && was ? `<div class="balk"><span>${was} ${was === 1 ? 'stuk' : 'stuks'} in de wasmand</span><button class="knop" data-act="gewassen">Alles is schoon</button></div>` : '')
-    + (l.length ? `<div class="rooster${klein() ? ' dicht' : ''}">${l.map(kaartje).join('')}</div>` : `<div class="leeg"><h2>Niets gevonden</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Je archief is leeg.' : 'Probeer een ander zoekwoord of minder filters.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
+    + (l.length ? `<div class="rooster${klein() ? ' dicht' : ''}">${(n => l.slice(0, n).map(kaartje).join('') + (nFilters() || st.zoek || ['fav', 'archief'].includes(st.cat) ? '' : vormBalk()) + l.slice(n).map(kaartje).join(''))(klein() ? 12 : 4)}</div>` : `<div class="leeg"><h2>Niets gevonden</h2><p class="mut">${st.cat === 'fav' && !st.zoek && !nFilters() ? 'Tik op het hartje bij een stuk dat je graag draagt.' : st.cat === 'archief' && !st.zoek && !nFilters() ? 'Je archief is leeg.' : 'Probeer een ander zoekwoord of minder filters.'}</p>${st.zoek || nFilters() ? '<button class="knop" data-act="wis-filters">Alles tonen</button>' : ''}</div>`);
   beelden(el);
 }
 /* wat er nu aan filters staat, elk met één tik weg; enkel een getal zegt niet waarom je iets niet ziet */
@@ -112,7 +114,7 @@ function toonStuk(id) {
     <button class="knop breed ${draagtVandaag(i) ? 'aan' : 'hoofd'}" data-act="draag" data-id="${h(id)}" aria-pressed="${draagtVandaag(i)}">${draagtVandaag(i) ? ic('vink') + 'Vandaag gedragen' : 'Dit draag ik vandaag'}</button>
     <div class="rij">${i.gearchiveerd ? '' : `<button class="knop" data-act="style" data-id="${h(id)}">${ic('dobbel')}Outfit maken</button>`}<button class="knop" data-act="was" data-id="${h(id)}">${i.was === 'wasmand' ? 'Weer schoon' : 'In de wasmand'}</button></div>
     <div class="cijfers"><div><b>${keer(i)}×</b><span>gedragen</span></div><div><b>${k == null ? '–' : euro(k)}</b><span>per keer</span></div><div><b>${i.prijsCent == null ? '–' : euro(i.prijsCent)}</b><span>gekocht</span></div></div>
-    <div class="feiten">${feit([hoofd(i.soort) || CATS[i.categorie], i.merk, (i.kleuren || []).join(' en '), i.patroon !== 'effen' && i.patroon, i.materiaal, i.pasvorm && `pasvorm ${i.pasvorm}`], 'eerst')}${feit([(i.seizoenen || []).length === 4 ? 'Het hele jaar' : hoofd((i.seizoenen || []).join(', ')), (i.gelegenheden || []).join(', '), (i.stijlen || []).filter(s => STIJLEN[s]).map(s => STIJLEN[s].naam).join(', ')])}${feit([i.regenbestendig && 'Kan tegen regen', i.kap && (i.regenbestendig ? 'heeft een kap' : 'Heeft een kap')])}${feit([l && `Laatst gedragen: ${l === vandaag() ? 'vandaag' : datum(l)}`, i.gekochtOp && `gekocht op ${datum(i.gekochtOp)}`])}${i.notitie ? `<p class="notitie">${h(i.notitie)}</p>` : ''}</div>
+    <div class="feiten">${feit([hoofd(i.soort) || CATS[i.categorie], i.merk, (i.kleuren || []).join(' en '), i.patroon !== 'effen' && i.patroon, i.materiaal, i.pasvorm && `pasvorm ${i.pasvorm}`, halsVan(i) && HALZEN[halsVan(i)][0].replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), tailleVan(i) && TAILLES[tailleVan(i)][0].toLowerCase()], 'eerst')}${feit([(i.seizoenen || []).length === 4 ? 'Het hele jaar' : hoofd((i.seizoenen || []).join(', ')), (i.gelegenheden || []).join(', '), (i.stijlen || []).filter(s => STIJLEN[s]).map(s => STIJLEN[s].naam).join(', ')])}${feit([i.regenbestendig && 'Kan tegen regen', i.kap && (i.regenbestendig ? 'heeft een kap' : 'Heeft een kap')])}${feit([l && `Laatst gedragen: ${l === vandaag() ? 'vandaag' : datum(l)}`, i.gekochtOp && `gekocht op ${datum(i.gekochtOp)}`])}${i.notitie ? `<p class="notitie">${h(i.notitie)}</p>` : ''}</div>
     ${net.length ? `<section class="lijkt"><h3>Lijkt hierop</h3><div class="vakkeuzes">${net.map(x => `<button data-act="open" data-id="${h(x.id)}" aria-label="${h(x.naam)}">${beeld(x)}</button>`).join('')}</div></section>` : ''}
     <div class="zelden"><button data-act="bewerk" data-id="${h(id)}">Bewerken</button><button data-act="archief" data-id="${h(id)}">${i.gearchiveerd ? 'Terug in de kast' : 'Archiveren'}</button><button class="rood" data-act="weg" data-id="${h(id)}">Verwijderen</button></div>`);
 }
@@ -141,6 +143,7 @@ function formulier(it, bestand) {
   open(it ? 'Bewerken' : 'Nieuw kledingstuk', '<form id="form" novalidate class="bin" style="padding:0"></form>', { vuil: () => F && F.vuil, sluit: () => { F = null; stopKnip(); } });
   tekenForm(); if (bestand) nieuweFoto(bestand);
 }
+const vormVeld = (v, i) => `<fieldset class="veld"><legend>${VELDEN[v][0]}${v === 'pasvorm' ? '' : ' <span class="mut klein">(mag je overslaan)</span>'}</legend>${vormKnoppen(v, i, { hals: halsVan, taille: tailleVan }[v] ? { hals: halsVan, taille: tailleVan }[v](i) : i.pasvorm, 'f-chip')}</fieldset>`;
 function tekenForm() {
   const el = $('#form'); if (!el || !F) return; const i = F.i;
   /* de fout staat bij het veld waar ze over gaat */
@@ -148,12 +151,13 @@ function tekenForm() {
   el.innerHTML = `<div id="fotovak" class="veld"></div>
     ${groep('Wat is het?', Object.entries(CATS).map(([k, t]) => chip('categorie', k, t, i.categorie === k, ic(k))).join(''))}
     ${i.categorie ? groep('Soort', soortenVan(i.categorie).map(s => chip('soort', s, hoofd(s), i.soort === s, ic(s))).join('')) : ''}
+    ${i.soort || !F.nieuw ? [heeftHals(i) && 'hals', heeftTaille(i) && 'taille', ['bovenstuk', 'onderstuk', 'kleedje', 'jas'].includes(i.categorie) && 'pasvorm'].filter(Boolean).map(v => vormVeld(v, i)).join('') : ''}
     ${groep('Kleur <span class="mut klein">(eerst de hoofdkleur)</span>', KLEUREN.map(k => chip('kleuren', k.naam, hoofd(k.naam), i.kleuren.includes(k.naam), naamKleur(k.naam))).join(''))}
     <label class="veld"><span>Naam</span><input name="naam" maxlength="80" autocomplete="off" value="${h(i.naam)}" placeholder="${h(autoNaam(i) || 'Bv. linnen hemd…')}"></label>
     <div class="twee"><label class="veld"><span>Merk</span><input name="merk" list="merken" maxlength="60" autocomplete="off" value="${h(i.merk)}"></label><datalist id="merken">${vaakst(x => x.merk).map(m => `<option value="${h(m)}"></option>`).join('')}</datalist><label class="veld"><span>Prijs (€)</span><input name="prijs" inputmode="decimal" autocomplete="off" value="${h(F.prijs)}" placeholder="Bv. 49,95…"${mis('prijs')}</label></div>
     <details${F.meer ? ' open' : ''}><summary>Meer details voor de stylist</summary><div>
       ${meer('Seizoen', 'seizoenen', SEIZOENEN, i.seizoenen)}${meer('Gelegenheid', 'gelegenheden', GELEGENHEDEN, i.gelegenheden)}${meer('Stijl', 'stijlen', Object.keys(STIJLEN), i.stijlen, s => STIJLEN[s].naam)}
-      ${groep('Patroon', PATRONEN.map(p => chip('patroon', p, hoofd(p), i.patroon === p)).join(''))}${groep('Pasvorm', PASVORMEN.map(p => chip('pasvorm', p, hoofd(p), i.pasvorm === p)).join(''))}
+      ${groep('Patroon', PATRONEN.map(p => chip('patroon', p, hoofd(p), i.patroon === p)).join(''))}
       ${groep('Materiaal', MATERIALEN.map(p => chip('materiaal', p, hoofd(p), i.materiaal === p)).join(''))}${groep('Weer', chip('regenbestendig', '1', 'Kan tegen regen', i.regenbestendig) + chip('kap', '1', 'Heeft een kap', i.kap))}
       <div class="twee"><label class="veld"><span>Al gedragen</span><input name="gedragenVooraf" inputmode="numeric" autocomplete="off" value="${h(i.gedragenVooraf || '')}" placeholder="Bv. 12…"${mis('gedragenVooraf')}</label><label class="veld"><span>Gekocht op</span><input name="gekochtOp" type="date" autocomplete="off" max="${vandaag()}" value="${h(i.gekochtOp)}"></label></div>
       <label class="veld"><span>Notitie</span><textarea name="notitie" autocomplete="off" maxlength="500">${h(i.notitie)}</textarea></label></div></details>
@@ -192,10 +196,10 @@ async function knipForm(stel) {
 }
 function fChip(g, v) {
   const i = F.i; F.vuil = true; F.fout = F.foutBij = '';
-  if (g === 'categorie') { if (i.categorie !== v) Object.assign(i, { categorie: v, soort: '' }); }
+  if (g === 'categorie') { if (i.categorie !== v) Object.assign(i, { categorie: v, soort: '', hals: '', taille: '' }); }
   else if (g === 'soort') { if (F.nieuw) F.i = metSoort(i, v); else i.soort = v; }
   else if (g === 'patroon' || g === 'pasvorm') i[g] = v;
-  else if (g === 'materiaal') i[g] = i[g] === v ? '' : v;
+  else if (g === 'materiaal' || g === 'hals' || g === 'taille') i[g] = i[g] === v ? '' : v;
   else if (g === 'regenbestendig' || g === 'kap') i[g] = !i[g];
   else { i[g] = i[g].includes(v) ? i[g].filter(x => x !== v) : [...i[g], v]; if (g === 'kleuren' && F.nieuw && i.soort) i.stijlen = autoStijl(i.soort, i.kleuren); }
   tekenForm(); const b = blad.querySelector(`[data-g="${g}"][data-v="${CSS.escape(v)}"]`); if (b) b.focus({ preventScroll: true });
@@ -313,7 +317,7 @@ const A = {
   dichtheid: async (d, b) => { const aan = !klein(); await put('settings', 'app', { ...(S.settings.app || {}), klein: aan }); b.setAttribute('aria-pressed', aan); b.innerHTML = ic(aan ? 'vakken2' : 'vakken3'); tril('tik'); rooster(); naarBegin(); },
   'zet-rustig': async (d, b) => { const aan = !(S.settings.app || {}).rustig; await put('settings', 'app', { ...(S.settings.app || {}), rustig: aan }); b.setAttribute('aria-checked', aan); toon(); },
   'zet-tril': async (d, b) => { const aan = (S.settings.app || {}).tril === false; await put('settings', 'app', { ...(S.settings.app || {}), tril: aan }); b.setAttribute('aria-checked', aan); tril('vast'); },
-  ...aLooks, ...aVandaag, ...aBeste, ...aAdvies, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
+  ...aLooks, ...aVandaag, ...aBeste, ...aAdvies, ...aVorm, ...aStudio, ...aInzicht, ...aMij, ...aInspo, ...aProfiel, ...aPak, ...aBoek, ...aStapel,
   'selfie-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => nieuweSelfie(l[0])),
   'kl-foto': d => kiesBestand({ accept: 'image/*', camera: d.camera ? 'user' : '' }, l => kleurFoto(l[0])),
   'probeer-regel': async d => { probeerRegel(d.v); await dicht(true); A.tab({ v: 'vandaag' }); const e = $('[data-la=stylist]', scherm); if (e) { e.open = true; e.scrollIntoView({ block: 'start' }); const b = $('[data-act=regel][aria-pressed=true]', e); if (b) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - 16; } },

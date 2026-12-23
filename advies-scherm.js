@@ -8,6 +8,8 @@ import { HUIDEN } from './poppetje.js';
 import { openFoto, kleurOp, kleurAfstand } from './foto.js';
 import { $, h, hoofd, ic, items, beeld, open, blad, app, toast, veilig } from './hulp.js';
 import { profiel } from './looks.js';
+import { HALZEN, TAILLES, teken, besteVormen } from './vormen.js';
+import { nogTeDoen } from './vorm-scherm.js';
 
 const bewaar = async x => put('settings', 'profiel', { ...profiel(), ...x });
 const naamBol = k => `<li><i style="background:${KLEUR[k].hex}"></i>${h(hoofd(k))}</li>`, palet = l => `<ul class="palet">${l.map(naamBol).join('')}</ul>`;
@@ -59,6 +61,11 @@ export function kleurKaart() {
   const l = items().filter(i => !i.gearchiveerd && bijGezicht(i) && (i.kleuren || []).length), n = l.filter(i => t.ja.includes(i.kleuren[0])).length;
   return `<section class="kaart"><h2>Jouw kleuren: ${t.naam}</h2><p class="mut klein">${t.uitleg}</p>${palet(t.ja)}${l.length ? `<p>${n} van de ${l.length} stukken die je dicht bij je gezicht draagt, ${n === 1 ? 'heeft' : 'hebben'} zo'n kleur.</p>` : ''}<button class="knop" data-act="kl-open">Mijn stijlprofiel bekijken</button></section>`;
 }
+/* halslijnen en tailles die bij je passen, getekend */
+function vormBlok(k) {
+  const a = besteVormen('hals', k), b = besteVormen('taille', k), n = nogTeDoen().length, rij = (veld, l, naam) => l.map(x => `<li>${teken(veld, x.v)}<span><b>${naam[x.v][0]}</b><small>${h(x.t)}</small></span></li>`).join('');
+  return a.length || b.length || n ? `<section class="veld"><h3>Halslijn en taille</h3>${a.length || b.length ? `<ul class="vormadvies">${rij('hals', a, HALZEN)}${rij('taille', b, TAILLES)}</ul>` : '<p class="mut">Vul je lengte en lichaamsbouw in, dan toon ik wat jou flatteert.</p>'}${n ? `<button class="knop" data-act="vorm-start">Aanduiden bij ${n} ${n === 1 ? 'stuk' : 'stukken'}</button>` : ''}</section>` : '';
+}
 function toonProfiel() {
   const p = profiel(), k = p.kenmerken || {}, r = bepaalKleurtype(k), y = blad.open && $('.seizoenen', blad) ? blad.scrollTop : 0, kijk = KLEURTYPES[K.toon] ? K.toon : p.kleurtype || (r ? r.type : ''), t = KLEURTYPES[kijk], x = t && paletVan(kijk, k.ogen), w = stijlwijzer(k), n = aantal();
   open('Mijn stijlprofiel', `${r ? `<p><b>${KLEURTYPES[r.type].naam}</b> past het best bij jou: ${h(r.waarom.join(', '))}.${r.tweede ? ` <b>${KLEURTYPES[r.tweede].naam}</b> ligt er dicht bij.` : ''}</p>` : `<p>${n ? 'Vul nog wat aan, dan stel ik ook een palet voor: twee van huid, haar en ogen, en je juwelen of wit.' : 'Beantwoord negen korte vragen, dan weet ik welk palet en welke stukken het best bij je passen.'}</p>`}
@@ -68,6 +75,7 @@ function toonProfiel() {
       <p class="klein"><b>Kan ook:</b> ${h(x.ook.join(', '))}.</p><p class="klein"><b>Liever niet vlak bij je gezicht:</b> ${h(x.ver.join(', '))}. In een broek, schoenen of tas kan het gerust.</p></section>
       ${p.kleurtype === kijk ? `<p class="mut klein">De stylist gebruikt dit palet nu. Alle andere kleuren blijven gewoon mogelijk.</p><button class="knop" data-act="kl-weg">Geen palet gebruiken</button>` : `<button class="knop${n ? ' hoofd' : ''}" data-act="kl-kies" data-v="${kijk}">${t.naam} gebruiken</button>`}` : ''}
     ${w.length ? `<section class="veld"><h3>Dit staat jou goed</h3><ul class="wijzer">${w.map(([a, b]) => `<li><b>${h(a)}</b><span>${h(b)}</span></li>`).join('')}</ul></section>` : ''}
+    ${vormBlok(k)}
     <section class="veld"><h3>Stylingtechnieken</h3><div class="lijst">${TECHNIEKEN.map(([v, a, b]) => v ? `<button class="regel techniek" data-act="probeer-regel" data-v="${v}"><span><b>${h(a)}</b><small>${h(b)} Tik om outfits te zien.</small></span>${ic('rechts')}</button>` : `<div class="regel techniek"><span><b>${h(a)}</b><small>${h(b)}</small></span></div>`).join('')}</div></section>
     ${n ? `<section class="veld"><h3>Mijn antwoorden</h3><div class="lijst">${VRAGEN.map(([veld, , , maak, kort], i) => { const o = beantwoord(k, i) && maak().find(o => String(o.v) === String(k[veld])); return `<button class="regel techniek" data-act="sq-een" data-v="${i}">${o && o.hex ? `<i class="stip2" style="background:${o.hex}"></i>` : ''}<span><b>${kort}</b><small>${o ? h(o.naam) : 'Nog niet ingevuld'}</small></span>${ic('pen')}</button>`; }).join('')}</div><button class="knop" data-act="sq-start">Quiz opnieuw doen</button><button class="knop rood" data-act="sq-wis">Antwoorden wissen</button></section>` : ''}
     <p class="mut klein">Dit is een hulpmiddel, geen vaste regel. Draag vooral waar je je goed in voelt. Je antwoorden blijven op je toestel en in je back-up.</p>`);
@@ -110,13 +118,15 @@ export function gatenKaart() {
     ${r.onbekend ? `<p class="mut klein">Bij ${r.onbekend} ${r.onbekend === 1 ? 'stuk is' : 'stukken is'} geen seizoen of gelegenheid ingevuld. ${r.onbekend === 1 ? 'Dat telt' : 'Die tellen'} overal mee, dus misschien mis ik een gat.</p>` : ''}
     ${niet ? '<button class="knop" data-act="gat-terug">Verborgen tips terugzetten</button>' : ''}</section>`;
 }
+/* waar je op let als je dit stuk zou kopen */
+function vormRaad(soort, k) { const cat = SOORTEN[soort].cat, veld = cat === 'onderstuk' ? 'taille' : ['bovenstuk', 'kleedje'].includes(cat) && !SOORTEN[soort].laag && !['hemd', 'polo', 'coltrui', 'hemdkleedje'].includes(soort) ? 'hals' : '', x = veld && besteVormen(veld, k)[0]; return x ? `<ul class="vormadvies"><li>${teken(veld, x.v, { soort })}<span><b>Let op: ${(veld === 'hals' ? HALZEN : TAILLES)[x.v][0]}</b><small>${h(x.t)}</small></span></li></ul>` : ''; }
 function toonGat(soort, kleur) {
   const r = gatenNu(), x = [...r.basis, ...r.sterker].find(x => x.soort === soort); if (!x) return;
   const p = profiel(), l = items(), alle = kleurenVoor(l, soort, p, x.stijl ? x.kleur : ''), eerst = [x.kleur, ...alle.filter(k => k.kleur !== x.kleur && !k.ver && !k.liefstNiet && !k.heb).slice(0, 5).map(k => k.kleur)], rest = alle.filter(k => !eerst.includes(k.kleur)), nu = alle.find(k => k.kleur === kleur) || alle.find(k => k.kleur === x.kleur), bij = partnersVan(l, soort, nu.kleur), y = blad.open && blad.querySelector('.gatkop') ? blad.scrollTop : 0, t = KLEURTYPES[p.kleurtype], gezicht = bijGezicht({ soort, categorie: SOORTEN[soort].cat });
   const chip = k => `<button type="button" class="chip" data-act="gat-kleur" data-soort="${h(soort)}" data-v="${k}" aria-pressed="${k === nu.kleur}"><i style="background:${KLEUR[k].hex}"></i>${h(hoofd(k))}</button>`;
   const zegt = nu.heb ? 'Dit heb je al in deze kleur.' : nu.liefstNiet ? 'Deze kleur staat bij wat je liever niet draagt.' : nu.ver ? `Minder geschikt vlak bij je gezicht voor type ${t.naam}.` : nu.jouw && gezicht ? `Zit in je palet ${t.naam}.` : '';
   open(hoofd(soort), `<div class="gatkop"><span class="soortbol">${ic(soort, KLEUR[nu.kleur].hex)}</span><p><b>In ${nu.kleur}</b><br>${h(x.groep === 'basis' ? x.reden : x.stijl ? `Een typisch stuk voor ${hoofd(x.reden.split('. ')[0])}.` : 'Een basisstuk dat je nog niet hebt.')}</p></div>${zegt ? `<p class="mut">${h(zegt)}</p>` : ''}
-    <fieldset class="veld"><legend>${t && gezicht ? 'Het best voor jou en je kast' : 'Het best bij je kast'}</legend><div class="chips">${eerst.map(chip).join('')}</div></fieldset>
+    <fieldset class="veld"><legend>${t && gezicht ? 'Het best voor jou en je kast' : 'Het best bij je kast'}</legend><div class="chips">${eerst.map(chip).join('')}</div></fieldset>${vormRaad(soort, p.kenmerken)}
     <details${rest.some(k => k.kleur === nu.kleur) ? ' open' : ''}><summary>Andere kleuren</summary><div><div class="chips">${rest.map(k => chip(k.kleur)).join('')}</div></div></details>
     <h3 role="status">${bij.length ? `Past bij ${bij.length} ${bij.length === 1 ? 'stuk' : 'stukken'} uit je kast` : 'Past in deze kleur bij niets uit je kast'}</h3>${bij.length ? `<div class="gatbij">${bij.slice(0, 12).map(i => `<button data-act="open" data-id="${h(i.id)}" aria-label="${h(i.naam)}">${beeld(i)}</button>`).join('')}</div>${bij.length > 12 ? `<p class="mut klein">En nog ${bij.length - 12} andere.</p>` : ''}` : ''}
     <button class="knop" data-act="gat-niet" data-soort="${h(soort)}">Dit heb ik niet nodig</button>`);

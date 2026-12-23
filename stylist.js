@@ -2,6 +2,7 @@
    Alles hier is zuivere logica (geen DOM), zodat het los te testen is. */
 
 import { figuurScore, figuurTips, technieken } from './figuur.js';
+import { halsVan, BLOOT } from './vormen.js';
 
 /* naam, hex, neutraal, temperatuur (w = warm, k = koel, n = beide) */
 export const KLEUREN = [
@@ -271,6 +272,8 @@ function beoordeel(items, ctx) {
 
   const kl = kleurScore(kern, durf), toon = tonSurTon(items), sw = sandwich(items), tech = technieken(items), regels = [toon && 'toon', sw && 'sandwich', ...tech.map(t => t[0])].filter(Boolean);
   for (const [, w, t, s] of tech) { score += s; redenen.push([w, t]); }
+  /* veel bloot: liever niet voor het werk, en in de kou enkel met een laagje */
+  if (items.some(i => BLOOT.includes(halsVan(i))) && !items.some(i => soortInfo(i).laag)) score -= (ctx.gelegenheid === 'werk' ? .7 : 0) + (ctx.warmte >= 5 ? .7 : 0);
   const fig = figuurScore(items, ctx.profiel.kenmerken); score += fig.s; redenen.push(...fig.redenen);
   if (toon) { kl.s = Math.max(kl.s, .95); kl.t = ''; redenen.push([1.12, `Ton-sur-ton: ${lijst(toon)} zijn tinten van dezelfde kleur, dat oogt lang en doordacht.`]); }
   if (sw) { const zelfdeTas = sw.broer.categorie === 'tas'; score += zelfdeTas ? .15 : .55; if (!zelfdeTas) redenen.push([1.08, `Kleurensandwich: je ${sw.schoen.soort} ${MEERVOUD.test(sw.schoen.soort) ? 'herhalen' : 'herhaalt'} het ${sw.kleur} van je ${sw.broer.soort || 'bovenstuk'}, met ${hoofdkleur(sw.midden) || 'een andere kleur'} ertussen.`]); }

@@ -55,7 +55,7 @@ function mouwLengte(i) {
   return { 't-shirt': .4, polo: .4, top: 0, sporttop: 0, gilet: 0, zomerkleedje: .3, midikleedje: 0, 'kort kleedje': 0, maxikleedje: 0, feestkleedje: 0, jumpsuit: 0, hemdkleedje: .97, 'gebreid kleedje': .97 }[i.soort] ?? .97;
 }
 function top(i, c, arm) {
-  const w = wijdte(i), z = isKort(i) || i.soort === 'top' && w < 0 ? 190 : w > 4 ? 206 : 201, s = i.soort, m = mouwLengte(i), dun = /bandjes/i.test(i.naam || ''), hals = /v-hals/i.test(i.naam || '') ? 'v' : /strik|vierkant/i.test(i.naam || '') ? 'recht' : 'rond';
+  const w = wijdte(i), z = isKort(i) || i.soort === 'top' && w < 0 ? 190 : w > 4 ? 206 : 201, s = i.soort, m = mouwLengte(i), dun = /bandjes/i.test(i.naam || ''), hals = i.hals === 'v' || i.hals === 'scoop' ? 'v' : i.hals === 'vierkant' ? 'recht' : i.hals ? 'rond' : /v-hals/i.test(i.naam || '') ? 'v' : /strik|vierkant/i.test(i.naam || '') ? 'recht' : 'rond';
   let u = '';
   if (dun) u += `<path d="M103 126V148M137 126V148" stroke="${INKT}" stroke-width="6.500"/><path d="M103 124V150M137 124V150" stroke="${c.k}" stroke-width="2.600"/>` + vorm(`M97 148Q109 141 120 148Q131 141 143 148L${151 + w * .5} 160L${153 + w} ${z}Q120 ${z + 8} ${87 - w} ${z}L${89 - w * .5} 160Z`, c.v);
   else u += vorm(romp(w, z, hals, !m), c.v);

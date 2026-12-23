@@ -1,7 +1,8 @@
 /* Wat flatteert jou? Lengte, lichaamsbouw, verhoudingen, contrast en wat je wil laten zien. Geen DOM, dus los te testen.
-   Alles is een duwtje in de score, nooit een verbod. Een soort zegt genoeg over lengte (maxirok, short); meer weten we niet. */
+   Alles is een duwtje in de score, nooit een verbod. Een soort zegt genoeg over lengte (maxirok, short). Hals en taille staan in vormen.js. */
 import { KLEUR, soortInfo, hoofdkleur, pasvorm, heeftPrint, tonSurTon } from './stylist.js';
 import { HAAR } from './kleuradvies.js';
+import { halsVan, tailleVan, vormAdvies, vormTips } from './vormen.js';
 
 /* vorm = breedte van schouders, taille en heupen, voor het tekeningetje */
 export const LENGTE = { klein: ['Klein', 'Tot ongeveer 1,63 m'], gemiddeld: ['Gemiddeld', '1,64 tot 1,72 m'], lang: ['Lang', 'Vanaf 1,73 m'] };
@@ -59,6 +60,7 @@ export function figuurScore(items, k = {}) {
   if (k.accent === 'taille' && k.bouw !== 'taille' && k.bouw !== 'recht' && (riem || pb === 'aansluitend' && onder)) plus(.35, .88, riem ? 'De riem legt de nadruk op je taille.' : `Je aansluitende ${naam(boven)} laat je taille zien.`);
   if (k.accent === 'benen' && ko && (KORT.includes(ko.soort) || po === 'aansluitend')) plus(.4, .88, `Je ${naam(ko)} laat je benen zien.`);
   if (k.accent === 'boven') { const x = items.find(i => ['foulard', 'juwelen', 'top'].includes(i.soort)); if (x) plus(.3, .86, `${x.soort === 'top' ? 'Je top toont je schouders' : x.soort === 'foulard' ? 'Je foulard brengt de aandacht naar je gezicht' : 'Je juwelen brengen de aandacht naar je gezicht'}.`); }
+  for (const [veld, v] of [['hals', halsVan(boven || kleed)], ['taille', tailleVan(onder)]]) if (v) { const a = vormAdvies(veld, v, k); if (a.s) plus(a.s, .96, a.t); }
   const c = contrastVan(k); if (c && boven && onder && hoofdkleur(boven) && hoofdkleur(onder)) { const v = Math.abs(verschil); if (c === 'veel' && v > .45) plus(.35, .87, 'Licht met donker past bij het contrast tussen je haar en je huid.'); if (c === 'weinig' && v < .25) plus(.35, .87, 'Zachte overgangen passen bij het kleine contrast tussen je haar en je huid.'); }
   const goud = items.find(i => i.categorie === 'accessoire' && ['goud', 'zilver'].includes(hoofdkleur(i))); if (goud && ['goud', 'zilver'].includes(k.metaal)) hoofdkleur(goud) === k.metaal ? plus(.3, .85, `${k.metaal === 'goud' ? 'Goud' : 'Zilver'} staat je het best, dus je ${naam(goud)} ${goud.soort === 'juwelen' ? 'passen' : 'past'} erbij.`) : plus(-.15);
   const s = Math.max(-1.2, Math.min(1.6, r.reduce((a, x) => a + x[0], 0)));
@@ -68,13 +70,13 @@ export function figuurScore(items, k = {}) {
 
 /* Tips bij deze outfit die rekening houden met wie je bent */
 export function figuurTips(items, k = {}) {
-  const { boven, onder, kleed, laag, riem } = deel(items), t = [];
-  if (boven && onder && (k.lengte === 'klein' || k.verhouding === 'romp')) t.push(`Stop je ${naam(boven)} vooraan in: je benen beginnen dan hoger.`);
-  if (boven && onder && k.verhouding === 'benen') t.push(`Laat je ${naam(boven)} los over je ${naam(onder)} vallen, zo lijkt je bovenlijf langer.`);
+  const { boven, onder, kleed, laag, riem } = deel(items), t = vormTips(items), hoogte = tailleVan(onder), hals = halsVan(boven || kleed);
+  if (boven && onder && !hoogte && (k.lengte === 'klein' || k.verhouding === 'romp')) t.push(`Stop je ${naam(boven)} vooraan in: je benen beginnen dan hoger.`);
+  if (boven && onder && hoogte !== 'hoog' && k.verhouding === 'benen') t.push(`Laat je ${naam(boven)} los over je ${naam(onder)} vallen, zo lijkt je bovenlijf langer.`);
   if (laag && k.bouw === 'midden') t.push(`Laat je ${naam(laag)} open, dat geeft één lange lijn van boven tot onder.`);
   if (!riem && (k.bouw === 'recht' || k.bouw === 'taille' || k.accent === 'taille') && k.bouw !== 'midden' && (kleed || laag)) t.push(kleed ? 'Een riem in de taille geeft je kleedje meer vorm.' : `Draag een riem over je ${naam(laag)} voor een duidelijke taille.`);
   if (k.bouw === 'heupen' || k.accent === 'boven') t.push('Opvallende oorbellen of een foulard trekken de aandacht naar je gezicht.');
-  if (k.bouw === 'schouders' && boven) t.push('Een V-hals verzacht brede schouders. Heb je de keuze, neem die dan.');
+  if (k.bouw === 'schouders' && boven && !hals) t.push('Een V-hals verzacht brede schouders. Heb je de keuze, neem die dan.');
   if (k.lengte === 'lang' && boven && onder) t.push('Rol je mouwen of draag een riem: zo verdeel je je lengte.');
   return t;
 }
