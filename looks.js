@@ -66,11 +66,13 @@ export function metWeer(dag, d) { const w = weerOp(dag); if (w && !d.weer && d.o
 /* via = hoe je erbij kwam (verras, inspo): daar hangt een sticker aan vast */
 export async function hang(dag, ids, lookId, gedragen, via) {
   const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }), o = d.outfits.find(o => sleutel(o.itemIds) === sleutel(ids));
-  if (o) { o.gedragen = o.gedragen || gedragen; if (via) o.via = via; } else d.outfits.push({ id: nieuwId(), lookId: lookId || (lookVan(ids) || {}).id || null, itemIds: ids, gedragen, ...(via ? { via } : {}) });
+  if (o) { o.gedragen = o.gedragen || gedragen; if (via) o.via = via; d.kop = o.id; } else { d.kop = nieuwId(); d.outfits.push({ id: d.kop, lookId: lookId || (lookVan(ids) || {}).id || null, itemIds: ids, gedragen, ...(via ? { via } : {}) }); }
   await put('dagen', dag, metWeer(dag, d));
 }
 /* een genoteerde of geplande outfit bijsturen, zonder het scherm te hertekenen */
-export async function pasOutfit(dag, id, ids) { const d = structuredClone(S.dagen[dag]), o = d && d.outfits.find(o => o.id === id); if (!o) return false; o.itemIds = ids; o.lookId = (lookVan(ids) || {}).id || null; await put('dagen', dag, d); return true; }
+export async function pasOutfit(dag, id, ids) { const d = structuredClone(S.dagen[dag]), o = d && d.outfits.find(o => o.id === id); if (!o) return false; d.kop = id; o.itemIds = ids; o.lookId = (lookVan(ids) || {}).id || null; await put('dagen', dag, d); return true; }
+/* een andere outfit van die dag bekijken: het poppetje in de dagenrij volgt */
+export async function kiesKop(dag, id) { const d = S.dagen[dag]; if (d && d.kop !== id && d.outfits.some(o => o.id === id)) await put('dagen', dag, { ...d, kop: id }); }
 async function wijzigDag(dag, fn) { const d = structuredClone(S.dagen[dag] || { id: dag, outfits: [] }); d.outfits = fn(d.outfits); await put('dagen', dag, metWeer(dag, d)); app.toon(); }
 
 /* ---------- Kaart met een voorstel ---------- */

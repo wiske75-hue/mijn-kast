@@ -4,6 +4,8 @@ import { tonSurTon } from './stylist.js';
 const nr = k => Date.parse(k + 'T00:00:00Z') / 864e5, dagVan = n => new Date(n * 864e5).toISOString().slice(0, 10), uniek = l => [...new Set(l)];
 
 /* k, naam, hoe je hem krijgt */
+/* welke outfit staat voor een dag? Die je het laatst koos of aanpaste (kop), anders de laatste. */
+export const kopNr = d => { const l = (d && d.outfits) || [], n = l.findIndex(o => o.id === d.kop); return n < 0 ? l.length - 1 : n; };
 export const STICKERS = [
   ['eerste', 'Eerste outfit', 'Noteer voor het eerst wat je draagt.'],
   ['verras', 'Durfal', 'Draag een outfit van de knop Verras me.'],
@@ -76,7 +78,7 @@ export function volgendeSticker(uit, boek, nu, voorkeur) {
 /* de laatste zeven dagen, vandaag inbegrepen: een venster dat meeschuift en dus nooit op nul springt */
 export function weekStand(dagen, items, nu) {
   const ken = Object.fromEntries(items.map(i => [i.id, i])), n = nr(nu), l = gedragenDagen(dagen, ken, nu);
-  const dagenL = Array.from({ length: 7 }, (_, x) => { const d = l.find(d => d.n === n - 6 + x), o = d && d.outfits.at(-1).itemIds, hoofd = d && (o.find(id => ['kleedje', 'bovenstuk'].includes(ken[id].categorie)) || o[0]); return { dag: dagVan(n - 6 + x), ids: o || [], kleur: hoofd ? (ken[hoofd].kleuren || [])[0] || '' : null }; });
+  const dagenL = Array.from({ length: 7 }, (_, x) => { const d = l.find(d => d.n === n - 6 + x), o = d && d.outfits[kopNr(d)].itemIds, hoofd = d && (o.find(id => ['kleedje', 'bovenstuk'].includes(ken[id].categorie)) || o[0]); return { dag: dagVan(n - 6 + x), ids: o || [], kleur: hoofd ? (ken[hoofd].kleuren || [])[0] || '' : null }; });
   const aantal = dagenL.filter(d => d.ids.length).length;
   return { dagen: dagenL, aantal, tekst: aantal === 7 ? 'Elke dag genoteerd deze week' : `${aantal} van de laatste 7 dagen genoteerd` };
 }

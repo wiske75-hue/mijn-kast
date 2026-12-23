@@ -5,7 +5,8 @@ import { TECHNIEKEN } from './figuur.js';
 import { profielKnop, gatenNu, gatRij } from './advies-scherm.js';
 import { zoekPlaats, haalWeer, soortWeer, advies, rond, weerSpul, kortAdvies } from './weer.js';
 import { wacht, $, h, hoofd, ic, scherm, blad, vandaag, dagNr, dagPlus, laatst, items, beeld, beelden, toast, veilig, open, dicht, chipje, app } from './hulp.js';
-import { profiel, weerOp, stylistOpties, lookVan, lookNaam, voorstelKaart, pasOutfit } from './looks.js';
+import { profiel, weerOp, stylistOpties, lookVan, lookNaam, voorstelKaart, pasOutfit, kiesKop } from './looks.js';
+import { kopNr } from './stickers.js';
 import { pop, mij, kleedAan } from './minijij.js';
 import { leegeKast, poseKnop, poseer, tril } from './plezier.js';
 import { selfieStrook, selfiesVan } from './profiel.js';
@@ -64,15 +65,15 @@ function kiesStuk(d, b) { const aan = !droeg.includes(d.id), k = $('#droegok'); 
 function held(best) {
   const w = weerOp(V.dag), s = weerSpul(w), l = ((S.dagen[V.dag] || {}).outfits || []).filter(o => o.itemIds.some(id => S.items[id])), straks = V.dag > vandaag(), voorbij = V.dag < vandaag();
   /* net iets gekozen? toon dan die outfit */
-  if (V.telDag === V.dag && l.length > V.tel) { V.nr = l.length - 1; V.pas = null; sluitKeuze(); } V.telDag = V.dag; V.tel = l.length; V.nr = Math.min(V.nr, Math.max(0, l.length - 1));
+  if (V.telDag === V.dag && l.length > V.tel) { V.nr = l.length - 1; V.pas = null; sluitKeuze(); } else if (V.telDag !== V.dag) V.nr = l.indexOf((d => d && d.outfits[kopNr(d)])(S.dagen[V.dag])); V.telDag = V.dag; V.tel = l.length; V.nr = Math.max(0, Math.min(V.nr, l.length - 1));
   const zelfde = V.pas ? l.findIndex(o => [...o.itemIds].sort().join() === [...V.pas].sort().join()) : -1; if (zelfde >= 0) { V.nr = zelfde; V.pas = null; }
   const o = V.pas ? null : l[V.nr], ids = (o ? o.itemIds : V.pas || (best ? best.itemIds : [])).filter(id => S.items[id]), [onder, boven] = weerTekst(w), bouw = ids.length || V.pas || !voorbij && items().some(i => !i.gearchiveerd);
   return `<section class="held weer"><div class="podium">${lucht(w, s)}<div class="stand">${boven}</div>${pop(ids, s)}${poseKnop}<button class="rond pen" data-act="mini-jij" aria-label="Mini-Jij aanpassen">${ic('pen')}</button>${w ? `<p class="wolkpraat">${h(kortAdvies(s))}</p>` : ''}</div>
-    ${l.length > 1 ? `<div class="chips">${l.map((_, n) => `<button class="chip" data-act="outfit-nr" data-v="${n}" aria-pressed="${!V.pas && n === V.nr}">Outfit ${n + 1}</button>`).join('')}</div>` : ''}
+    ${l.length > 1 ? `<div class="chips">${l.map((_, n) => `<button class="chip" data-act="outfit-nr" data-v="${n}" data-id="${h(l[n].id)}" aria-pressed="${!V.pas && n === V.nr}">Outfit ${n + 1}</button>`).join('')}</div>` : ''}
     ${bouw ? `<div id="heldkop">${heldKop(o, ids)}</div>${bouwer(ids, V.dag, nieuw => zetOutfit(o, nieuw))}<div id="heldknop">${heldKnop(o, ids)}</div>` : voorbij ? watDroegJe() : ''}${onder}${o || selfiesVan(V.dag).length ? selfieStrook(V.dag) : ''}</section>`;
 }
 const strook = () => `<div class="chips veeg dagen">${Array.from({ length: 8 }, (_, n) => dagPlus(vandaag(), n - 1)).map(k => { const w = weerOp(k), n = ((S.dagen[k] || {}).outfits || []).length;
-  return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${n ? `<span class="dagpop">${pop(S.dagen[k].outfits.at(-1).itemIds.filter(id => S.items[id]), {})}</span>` : w ? ic(soortWeer(w.code)[0]) + `<small>${h(w.max)}°</small>` : '<small>&nbsp;</small>'}</button>`; }).join('')}</div>`;
+  return `<button class="dag" data-act="dag" data-v="${k}" aria-pressed="${k === V.dag}" aria-label="${h(fmt(k, { weekday: 'long', day: 'numeric', month: 'long' }))}${n ? ', outfit klaar' : ''}"><small>${k === vandaag() ? 'nu' : fmt(k, { weekday: 'short' })}</small><b>${fmt(k, { day: 'numeric' }).replace(/\D/g, '')}</b>${n ? `<span class="dagpop">${pop(S.dagen[k].outfits[kopNr(S.dagen[k])].itemIds.filter(id => S.items[id]), {})}</span>` : w ? ic(soortWeer(w.code)[0]) + `<small>${h(w.max)}°</small>` : '<small>&nbsp;</small>'}</button>`; }).join('')}</div>`;
 /* lades onder je outfit: enkel open als je ze nodig hebt, en ze blijven zoals je ze liet */
 const la = (k, i, t, u, open) => `<details class="la" data-la="${k}"${V.la[k] ?? open ? ' open' : ''}><summary><span>${ic(i)}</span><span><b>${t}</b><small>${h(u)}</small></span>${ic('rechts')}</summary><div>`;
 /* Shop je eigen kast: elke dag drie andere stukken die liggen te wachten */
@@ -155,8 +156,8 @@ export function probeerRegel(v) { V.regel = v; V.vraag = null; V.tekst = ''; V.g
 export const acties = {
   ...aBouw,
   'iets-anders': ietsAnders, verras, poseer: (d, b) => poseer(b), 'droeg-kies': kiesStukken, 'droeg-stuk': kiesStuk, 'week-dag': async d => { await dicht(true); acties.dag(d); scrollTo(0, 0); },
-  'outfit-nr': d => { V.nr = +d.v; V.pas = null; app.toon(); }, 'pas-weg': () => { V.pas = null; V.verras = ''; sluitKeuze(); app.toon(); },
-  dag: d => { V.dag = d.v; V.nr = 0; V.pas = null; V.vast = d.v !== vandaag(); V.gezien = []; app.toon(); }, plaats: toonPlaats, 'weer-nu': () => ververs(true), stijl: toonStijl,
+  'outfit-nr': async d => { V.nr = +d.v; V.pas = null; app.toon(); const dag = V.dag; await kiesKop(dag, d.id); const k = S.dagen[dag], o = k && k.outfits[kopNr(k)]; if (o) kleedAan($(`.dag[data-v="${dag}"] [data-pop]`, scherm), o.itemIds.filter(id => S.items[id])); }, 'pas-weg': () => { V.pas = null; V.verras = ''; sluitKeuze(); app.toon(); },
+  dag: d => { V.dag = d.v; V.telDag = ''; V.pas = null; V.vast = d.v !== vandaag(); V.gezien = []; app.toon(); }, plaats: toonPlaats, 'weer-nu': () => ververs(true), stijl: toonStijl,
   gel: d => { V.gel = V.gel === d.v ? '' : d.v; if (V.vraag) V.vraag.gelegenheid = undefined; V.gezien = []; app.toon(); },
   regel: d => { V.regel = (V.vraag && V.vraag.regel || V.regel) === d.v ? '' : d.v; if (V.vraag) V.vraag.regel = undefined; V.gezien = []; app.toon(); }, shop: () => { V.shop++; const y = scrollY; app.toon(); scrollTo(0, y); },
   'vraag-weg': () => vraagStylist(''), anders: () => { V.zaad++; V.gezien.push(...(V.laatst || [])); app.toon(); },
