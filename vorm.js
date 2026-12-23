@@ -4,7 +4,7 @@
 import { STIJLEN, KLEUR, KLEURTYPES, CATS } from './stylist.js';
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), eigen = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isDatum = x => { if (typeof x !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x)) return false; const d = new Date(x + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === x; };
-const okId = x => typeof x === 'string' && x.length > 0 && x.length <= 300 && !['__proto__', 'constructor', 'prototype'].includes(x);
+const okId = x => typeof x === 'string' && x.length > 0 && x.length <= 300 && !['__proto__', 'constructor', 'prototype'].includes(x) && !/[<>"'`&\\\u0000-\u001f]/.test(x);
 const MIS = undefined;
 /* elke soort geeft de waarde terug als ze klopt, anders MIS */
 const T = x => typeof x === 'string' ? x : MIS, G = x => typeof x === 'number' && Number.isFinite(x) ? x : MIS, B = x => typeof x === 'boolean' ? x : MIS, D = x => isDatum(x) ? x : MIS;
@@ -34,7 +34,7 @@ const VORM = {
     return r && r.tot >= r.van && (Date.parse(r.tot) - Date.parse(r.van)) / 864e5 < 60 ? r : MIS; },
   meningen: vorm({ itemIds: IDS, goed: B }, { nodig: ['itemIds', 'goed'] }),
   tinten: vorm({ k: x => Array.isArray(x) && x.every(g => Array.isArray(g) && hex(g[0]) && G(g[1]) !== MIS) ? x : MIS }, { nodig: ['k'] }),
-  inspo: vorm({ fotoId: T, kleuren: lijst(hex), stukken: lijst(vorm({ groep: T, soort: leeg(T), pasvorm: leeg(T), kleur: hex, punt: leeg(p => Array.isArray(p) && p.length === 2 && getallen(p) !== MIS ? p : MIS), keus: leeg(T) }, { nodig: ['groep', 'kleur'] })), gemaakt: leeg(D) }, { nodig: ['fotoId'], vast: { stukken: [], kleuren: [] } }),
+  inspo: vorm({ fotoId: T, kleuren: lijst(g => Array.isArray(g) && hex(g[0]) && G(g[1]) !== MIS ? g : MIS), stukken: lijst(vorm({ groep: T, soort: leeg(T), pasvorm: leeg(T), kleur: hex, punt: leeg(p => Array.isArray(p) && p.length === 2 && getallen(p) !== MIS ? p : MIS), keus: leeg(T) }, { nodig: ['groep', 'kleur'] })), gemaakt: leeg(D) }, { nodig: ['fotoId'], vast: { stukken: [], kleuren: [] } }),
   selfies: vorm({ dag: D, fotoId: T, itemIds: IDS, gemaakt: leeg(D) }, { nodig: ['dag', 'fotoId'], vast: { itemIds: [] } }),
   boeken: vorm({ naam: T, kleur: T, lookIds: IDS, gemaakt: leeg(D) }, { vast: { naam: 'Lookbook', lookIds: [] } }),
   capsules: vorm({ top: IDS, onder: IDS, schoen: IDS, vast: IDS, outfits: lijst(vorm({ ids: IDS, dag: leeg(D) }, { nodig: ['ids'] })), gemaakt: leeg(D) }, { nodig: ['top', 'onder', 'schoen', 'outfits'], vast: { vast: [] } }),

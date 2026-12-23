@@ -145,5 +145,5 @@ blad.addEventListener('click', e => { if (e.target === blad && blad._bg) dicht()
 
 /* De schermen zitten in aparte bestanden; app.js vult toon() in zodat elk scherm kan hertekenen. */
 export const app = { toon() {} };
-export const chipje = (act, g, v, t, aan, extra = '') => `<button type="button" class="chip" data-act="${act}" data-g="${g}" data-v="${h(v)}" aria-pressed="${!!aan}">${extra}${h(t)}</button>`;
+export const chipje = (act, g, v, t, aan, extra = '') => `<button type="button" class="chip" data-act="${act}" data-g="${h(g)}" data-v="${h(v)}" aria-pressed="${!!aan}">${extra}${h(t)}</button>`;
 export const dagPlus = (k, n) => new Date((dagNr(k) + n) * 864e5).toISOString().slice(0, 10);

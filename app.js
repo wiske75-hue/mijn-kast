@@ -133,7 +133,7 @@ const autoStijl = (soort, kl) => Object.entries(STIJLEN).filter(([, s]) => s.soo
 const vaakst = f => { const t = new Map(); items().forEach(i => { const v = f(i); if (v) t.set(v, (t.get(v) || 0) + 1); }); return [...t].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl')).map(x => x[0]); };
 const autoNaam = i => hoofd([i.soort || (CATS[i.categorie] || '').toLowerCase(), i.kleuren && i.kleuren[0]].filter(Boolean).join(' '));
 const leegStuk = () => ({ id: nieuwId(), naam: '', merk: '', categorie: '', soort: '', kleuren: [], patroon: 'effen', pasvorm: 'recht', stijlen: [], seizoenen: [...SEIZOENEN], gelegenheden: [], prijsCent: null, gekochtOp: '', gedragenVooraf: 0, was: 'schoon', materiaal: '', regenbestendig: false, kap: false, fotoId: null, bron: 'app', gearchiveerd: false, notitie: '', gemaakt: vandaag() });
-const chip = (g, v, t, aan, extra = '') => `<button type="button" class="chip" data-act="f-chip" data-g="${g}" data-v="${h(v)}" aria-pressed="${!!aan}">${extra}${h(t)}</button>`;
+const chip = (g, v, t, aan, extra = '') => `<button type="button" class="chip" data-act="f-chip" data-g="${h(g)}" data-v="${h(v)}" aria-pressed="${!!aan}">${extra}${h(t)}</button>`;
 const groep = (t, html) => `<fieldset class="veld"><legend>${t}</legend><div class="chips">${html}</div></fieldset>`;
 const meer = (t, g, l, a, naam = x => hoofd(x)) => groep(t, l.map(v => chip(g, v, naam(v), a.includes(v))).join(''));
 const soortenVan = c => Object.keys(SOORTEN).filter(s => SOORTEN[s].cat === c);

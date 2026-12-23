@@ -33,12 +33,16 @@ if (kanaal && kanaal.unref) kanaal.unref(); // enkel in Node (tests): laat het p
 export const bijWijziging = fn => { if (kanaal) kanaal.onmessage = fn; };
 const meld = () => kanaal && kanaal.postMessage(1);
 
+/* ook wat je zelf intikt of aanduidt gaat eerst door de vormcontrole */
+const keur = (kind, id, data) => { const x = schoon(kind, id, data); if (!x) throw new Error('Dit kan ik niet bewaren: er klopt iets niet in de gegevens.'); return x; };
 /* Pas na het echt bewaren verandert ook het geheugen: wat je ziet, staat opgeslagen. */
 export async function put(kind, id, data, foto) {
+  data = keur(kind, id, data);
   await tx(foto ? ['docs', 'fotos'] : ['docs'], 'readwrite', t => { t.objectStore('docs').put({ kind, id, data, m: Date.now() }); if (foto) t.objectStore('fotos').put(foto); });
   S[kind][id] = data; meld();
 }
 export async function putAlle(kind, rijen) {
+  rijen = rijen.map(([id, data]) => [id, keur(kind, id, data)]);
   await tx(['docs'], 'readwrite', t => { const m = Date.now(); rijen.forEach(([id, data]) => t.objectStore('docs').put({ kind, id, data, m })); });
   rijen.forEach(([id, data]) => { S[kind][id] = data; }); meld();
 }

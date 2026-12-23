@@ -1,6 +1,7 @@
 /* Back-up als gewone zip: gegevens.json + map fotos/. Foto's zijn al gecomprimeerd en worden enkel opgeslagen. */
 import { KINDS, MET_FOTO, alleDocs, fotoIds, foto } from './store.js';
 import { schoon } from './vorm.js';
+const MAX = 60e6; // één bestand in de back-up is nooit zo groot
 const enc = new TextEncoder(), dec = new TextDecoder();
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
 export const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -22,7 +23,14 @@ export function maakZip(bestanden, d = new Date()) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, bestanden.length, true); e.setUint16(10, bestanden.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
   return new Blob([...delen, ...centraal, e.buffer], { type: 'application/zip' });
 }
+/* uitpakken met een grens: een klein bestand kan zich anders tot gigabytes opblazen */
+async function pakUit(d, fout) {
+  const r = new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), delen = []; let n = 0;
+  for (let s; !(s = await r.read()).done;) { n += s.value.length; if (n > MAX) { r.cancel().catch(() => {}); throw fout(); } delen.push(s.value); }
+  const u = new Uint8Array(n); let p = 0; for (const x of delen) { u.set(x, p); p += x.length; } return u;
+}
 export async function leesZip(blob) {
+  if (blob.size > 2e9) throw new Error('Dit bestand is te groot voor een back-up.');
   const fout = () => new Error('Dit is geen geldig back-upbestand.');
   const u = new Uint8Array(await blob.arrayBuffer()), v = new DataView(u.buffer), uit = new Map();
   let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
@@ -34,7 +42,8 @@ export async function leesZip(blob) {
       const methode = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), len = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), o = v.getUint32(p + 42, true);
       const naam = dec.decode(u.subarray(p + 46, p + 46 + nl)), start = o + 30 + v.getUint16(o + 26, true) + v.getUint16(o + 28, true);
       let d = u.subarray(start, start + len);
-      if (methode === 8) d = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      if (len > MAX) throw fout();
+      if (methode === 8) d = await pakUit(d, fout);
       else if (methode) throw fout();
       if (crc32(d) !== crc) throw new Error('Het back-upbestand is beschadigd.');
       uit.set(naam, d); p += 46 + nl + xl + cl;
